@@ -1,14 +1,12 @@
-import { CommonModule } from '@angular/common';
 import { Component, Inject } from '@angular/core';
-
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 
 @Component({
+  imports: [MatDialogModule, MatButtonModule],
   selector: 'app-override-dialog',
-  imports: [CommonModule, MatDialogModule, MatButtonModule],
-  templateUrl: './override-dialog.component.html',
   styleUrl: './override-dialog.component.scss',
+  templateUrl: './override-dialog.component.html',
 })
 export class OverrideDialogComponent {
   title: string;
@@ -21,5 +19,8 @@ export class OverrideDialogComponent {
 }
 
 export class OverrideDialogModel {
-  constructor(public title: string, public message: string) {}
+  constructor(
+    public title: string,
+    public message: string,
+  ) {}
 }

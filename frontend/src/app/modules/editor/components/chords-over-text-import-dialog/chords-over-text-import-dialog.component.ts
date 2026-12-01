@@ -1,5 +1,4 @@
-import { Component } from '@angular/core';
-
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule } from '@angular/material/dialog';
 import { MatDividerModule } from '@angular/material/divider';
@@ -8,9 +7,10 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 
 @Component({
-  selector: 'app-chords-over-text-import-dialog',
+  changeDetection: ChangeDetectionStrategy.Eager,
   imports: [MatDialogModule, MatButtonModule, MatDividerModule, MatIconModule, MatFormFieldModule, MatInputModule],
-  templateUrl: './chords-over-text-import-dialog.component.html',
+  selector: 'app-chords-over-text-import-dialog',
   styleUrl: './chords-over-text-import-dialog.component.scss',
+  templateUrl: './chords-over-text-import-dialog.component.html',
 })
 export class ChordsOverTextImportDialogComponent {}

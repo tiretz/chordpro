@@ -1,6 +1,4 @@
-import { CommonModule } from '@angular/common';
 import { Component, inject } from '@angular/core';
-
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatDividerModule } from '@angular/material/divider';
@@ -14,14 +12,13 @@ import { InlineSelectorComponent } from './components/inline-selector/inline-sel
 import { MonacoEditorComponent } from './components/monaco-editor/monaco-editor.component';
 import { PreviewDialogComponent } from './components/preview-dialog/preview-dialog.component';
 import { SectionSelectorComponent } from './components/section-selector/section-selector.component';
-
 import { EditorService } from './services/editor.service';
 
 @Component({
+  imports: [MatSidenavModule, MatDividerModule, MatButtonModule, MatIconModule, MatTooltipModule, MonacoEditorComponent, ChordSelectorComponent, InlineSelectorComponent, SectionSelectorComponent, BpmCounterComponent],
   selector: 'app-editor',
-  imports: [CommonModule, MatSidenavModule, MatDividerModule, MatButtonModule, MatIconModule, MatTooltipModule, MonacoEditorComponent, ChordSelectorComponent, InlineSelectorComponent, SectionSelectorComponent, BpmCounterComponent],
-  templateUrl: './editor.component.html',
   styleUrl: './editor.component.scss',
+  templateUrl: './editor.component.html',
 })
 export class EditorComponent {
   private readonly dialog = inject(MatDialog);

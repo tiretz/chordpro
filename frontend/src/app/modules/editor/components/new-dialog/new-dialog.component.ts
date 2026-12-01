@@ -1,7 +1,5 @@
-import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
-
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -12,31 +10,32 @@ import { MatListModule, MatListOption, MatSelectionListChange } from '@angular/m
 
 import { ISearchTrack } from '../../../../core/models/search-track.interface';
 import { ApiService } from '../../../../core/services/api.service';
-
 import { requireTitleOrArtists } from '../../../../shared/validators/require-title-or-artists.validator';
 
-import { EditorService } from '../../services/editor.service';
-
 @Component({
+  imports: [FormsModule, ReactiveFormsModule, MatDialogModule, MatListModule, MatGridListModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule],
   selector: 'app-new-dialog',
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, MatDialogModule, MatListModule, MatGridListModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule],
-  templateUrl: './new-dialog.component.html',
   styleUrl: './new-dialog.component.scss',
+  templateUrl: './new-dialog.component.html',
 })
 export class NewDialogComponent {
+  private readonly apiService: ApiService = inject(ApiService);
+  private readonly dialogRef: MatDialogRef<NewDialogComponent> = inject(MatDialogRef<NewDialogComponent>);
+  private readonly formBuilder: FormBuilder = inject(FormBuilder);
+
   protected formGroup: FormGroup;
   protected searchResults: ISearchTrack[] = [];
   protected selectedSearchTrack: ISearchTrack | undefined;
 
-  constructor(private readonly dialogRef: MatDialogRef<NewDialogComponent>, private readonly formBuilder: FormBuilder, private readonly editorService: EditorService, private readonly apiService: ApiService) {
+  constructor() {
     this.formGroup = this.formBuilder.group(
       {
-        title: [''],
         artists: [''],
+        title: [''],
       },
       {
         validators: [requireTitleOrArtists],
-      }
+      },
     );
   }
 

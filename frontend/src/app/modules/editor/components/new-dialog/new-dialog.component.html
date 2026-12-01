@@ -10,9 +10,9 @@
             <input matInput formControlName="title" cdkFocusInitial placeholder="Title of the track" (keydown.enter)="searchTracks()" />
             <mat-hint align="start">Optional if song artist(s) is/were given</mat-hint>
             @if (formGroup.get('title')?.value) {
-            <button matSuffix mat-icon-button type="button" aria-label="Clear" (click)="formGroup.get('title')?.setValue('')">
-              <mat-icon>close</mat-icon>
-            </button>
+              <button matSuffix mat-icon-button type="button" aria-label="Clear" (click)="formGroup.get('title')?.setValue('')">
+                <mat-icon>close</mat-icon>
+              </button>
             }
           </mat-form-field>
         </div>
@@ -22,9 +22,9 @@
             <input matInput formControlName="artists" placeholder="Artist(s) of the track" (keydown.enter)="searchTracks()" />
             <mat-hint align="start">Optional if song title is given</mat-hint>
             @if (formGroup.get('artists')?.value) {
-            <button matSuffix mat-icon-button type="button" aria-label="Clear" (click)="formGroup.get('artists')?.setValue('')">
-              <mat-icon>close</mat-icon>
-            </button>
+              <button matSuffix mat-icon-button type="button" aria-label="Clear" (click)="formGroup.get('artists')?.setValue('')">
+                <mat-icon>close</mat-icon>
+              </button>
             }
           </mat-form-field>
         </div>
@@ -37,21 +37,27 @@
           </button>
         </div>
       </div>
-      <div *ngIf="searchResults.length > 0" class="row g-3 mt-0">
-        <div class="col">
-          <mat-divider></mat-divider>
+      @if (searchResults.length > 0) {
+        <div class="row g-3 mt-0">
+          <div class="col">
+            <mat-divider></mat-divider>
+          </div>
         </div>
-      </div>
+      }
       <div class="row g-3 mt-0">
         <div class="col">
-          <mat-selection-list *ngIf="searchResults.length > 0" #searchResultList class="w-100" role="list" [multiple]="false" [hideSingleSelectionIndicator]="true" (selectionChange)="onSongSelected($event, searchResultList.selectedOptions.selected)">
-            <mat-list-option *ngFor="let searchResult of searchResults" role="listitem" [value]="searchResult" style="margin-bottom: 10px; background-color: rgba(255, 255, 255, 0.04)">
-              <img matListItemAvatar [src]="searchResult.albumCoverUrl" alt="" style="border-radius: 0px; margin-top: 0px; margin-left: 0px; width: 80px; height: 80px" />
-              <div matListItemTitle>{{ searchResult.title }}</div>
-              <div matListItemLine class="text-white-50">{{ searchResult.artists.join(", ") }}</div>
-              <div matListItemLine class="text-white-50 fw-lighter">{{ searchResult.albumName }}</div>
-            </mat-list-option>
-          </mat-selection-list>
+          @if (searchResults.length > 0) {
+            <mat-selection-list #searchResultList class="w-100" role="list" [multiple]="false" [hideSingleSelectionIndicator]="true" (selectionChange)="onSongSelected($event, searchResultList.selectedOptions.selected)">
+              @for (searchResult of searchResults; track searchResult) {
+                <mat-list-option role="listitem" [value]="searchResult" style="margin-bottom: 10px; background-color: rgba(255, 255, 255, 0.04)">
+                  <img matListItemAvatar [src]="searchResult.albumCoverUrl" alt="" style="border-radius: 0px; margin-top: 0px; margin-left: 0px; width: 80px; height: 80px" />
+                  <div matListItemTitle>{{ searchResult.title }}</div>
+                  <div matListItemLine class="text-white-50">{{ searchResult.artists.join(", ") }}</div>
+                  <div matListItemLine class="text-white-50 fw-lighter">{{ searchResult.albumName }}</div>
+                </mat-list-option>
+              }
+            </mat-selection-list>
+          }
         </div>
       </div>
     </div>

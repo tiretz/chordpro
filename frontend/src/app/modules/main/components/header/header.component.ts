@@ -1,49 +1,42 @@
 import { Component, inject } from '@angular/core';
-
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatTooltipModule } from '@angular/material/tooltip';
-
-import { firstValueFrom } from 'rxjs';
-
 import { Song } from 'chordsheetjs';
+import { firstValueFrom } from 'rxjs';
 
 import { ITrack } from '../../../../core/models/track.interface';
 import { ApiService } from '../../../../core/services/api.service';
-
 import { LoadingOverlayService } from '../../../../shared/components/loading-overlay/loading-overlay.service';
-
+import { ChordsOverTextImportDialogComponent } from '../../../editor/components/chords-over-text-import-dialog/chords-over-text-import-dialog.component';
 import { NewDialogComponent } from '../../../editor/components/new-dialog/new-dialog.component';
 import { OverrideDialogComponent, OverrideDialogModel } from '../../../editor/components/override-dialog/override-dialog.component';
-import { ChordsOverTextImportDialogComponent } from '../../../editor/components/chords-over-text-import-dialog/chords-over-text-import-dialog.component';
 import { ChordSheetService } from '../../../editor/services/chord-sheet.service';
-import { BpmService } from '../../../editor/services/bpm.service';
 import { EditorService } from '../../../editor/services/editor.service';
 
 @Component({
-  selector: 'app-header',
   imports: [MatToolbarModule, MatButtonModule, MatMenuModule, MatIconModule, MatTooltipModule],
-  templateUrl: './header.component.html',
+  selector: 'app-header',
   styleUrl: './header.component.scss',
+  templateUrl: './header.component.html',
 })
 export class HeaderComponent {
   private readonly chordSheetService: ChordSheetService = inject(ChordSheetService);
   private readonly dialog: MatDialog = inject(MatDialog);
   private readonly editorService: EditorService = inject(EditorService);
-  private readonly bpmService: BpmService = inject(BpmService);
   private readonly apiService: ApiService = inject(ApiService);
   private readonly loadingOverlayService: LoadingOverlayService = inject(LoadingOverlayService);
 
   private async cancelOverrideEditorValue(): Promise<boolean> {
     if (this.editorService.monacoEditor.getValue()) {
       const dialogRef = this.dialog.open(OverrideDialogComponent, {
-        width: '400px',
+        data: new OverrideDialogModel('Override track', 'Do you really want to override your current track?'),
         enterAnimationDuration: '500ms',
         exitAnimationDuration: '500ms',
-        data: new OverrideDialogModel('Override track', 'Do you really want to override your current track?'),
+        width: '400px',
       });
 
       const overrideResult = await firstValueFrom(dialogRef.afterClosed());

@@ -1,6 +1,8 @@
 <mat-dialog-content class="mat-typography">
   <div>
     <mat-spinner color="primary"></mat-spinner>
-    <h2 *ngIf="message">{{ message }}</h2>
+    @if (message) {
+      <h2>{{ message }}</h2>
+    }
   </div>
 </mat-dialog-content>

@@ -1,22 +1,23 @@
-import { Injectable } from '@angular/core';
-
+import { inject, Injectable } from '@angular/core';
 import { BehaviorSubject, firstValueFrom, Observable } from 'rxjs';
 
 import { IChords } from '../../../core/models/chords.interface';
 import { ApiService } from '../../../core/services/api.service';
-
 import { BpmService } from './bpm.service';
 
 @Injectable({
   providedIn: 'root',
 })
 export class EditorService {
+  private readonly apiService: ApiService = inject(ApiService);
+  private readonly bpmService: BpmService = inject(BpmService);
+
   public chords: BehaviorSubject<string[]> = new BehaviorSubject<string[]>([]);
   public chords$: Observable<string[]> = this.chords.asObservable();
   private currentKeyAndChords: [string | undefined, string[] | undefined] = [undefined, undefined];
   public monacoEditor: any | undefined;
 
-  constructor(private readonly apiService: ApiService, private readonly bpmService: BpmService) {
+  constructor() {
     this.onValueChange = this.onValueChange.bind(this);
   }
 
@@ -74,20 +75,20 @@ export class EditorService {
 
     // Language configuration
     const languageConfig = {
-      surroundingPairs: [
-        { open: '{', close: '}' },
-        { open: '[', close: ']' },
-        { open: '(', close: ')' },
-        { open: '<', close: '>' },
-        { open: "'", close: "'" },
-        { open: '"', close: '"' },
-      ],
       autoClosingPairs: [
-        { open: '{', close: '}' },
-        { open: '[', close: ']' },
-        { open: '(', close: ')' },
-        { open: "'", close: "'", notIn: ['string', 'comment'] },
-        { open: '"', close: '"', notIn: ['string', 'comment'] },
+        { close: '}', open: '{' },
+        { close: ']', open: '[' },
+        { close: ')', open: '(' },
+        { close: "'", notIn: ['string', 'comment'], open: "'" },
+        { close: '"', notIn: ['string', 'comment'], open: '"' },
+      ],
+      surroundingPairs: [
+        { close: '}', open: '{' },
+        { close: ']', open: '[' },
+        { close: ')', open: '(' },
+        { close: '>', open: '<' },
+        { close: "'", open: "'" },
+        { close: '"', open: '"' },
       ],
     };
 
@@ -117,34 +118,34 @@ export class EditorService {
     // Define a new theme that contains only rules that match this language
     monaco.editor.defineTheme('chordpro-theme', {
       base: 'vs-dark',
-      inherit: true,
-      rules: [
-        { token: 'meta-data-directives', foreground: 'D16969' },
-        {
-          token: 'formatting-directives',
-          foreground: '808080',
-          fontStyle: 'italic',
-        },
-        {
-          token: 'environment-directives-chorus',
-          foreground: '569CD6',
-        },
-        { token: 'environment-directives-verse', foreground: 'FFFFFF' },
-        { token: 'environment-directives-tab', foreground: 'DCDCAA' },
-        {
-          token: 'environment-directives-bridge',
-          foreground: 'FFFFFF',
-        },
-        { token: 'environment-directives-part', foreground: 'FFFFFF' },
-        { token: 'chord-diagrams', foreground: 'B5CEA8' },
-        // { token: "chord-diagrams-chords", foreground: "D16969" },
-        { token: 'chord-diagrams-define', foreground: 'FFFFFF' },
-        { token: 'fonts-sizes-colours', foreground: '808080' },
-        { token: 'output-related-directives', foreground: '808080' },
-      ],
       colors: {
         'editor.foreground': '#FFFFFF',
       },
+      inherit: true,
+      rules: [
+        { foreground: 'D16969', token: 'meta-data-directives' },
+        {
+          fontStyle: 'italic',
+          foreground: '808080',
+          token: 'formatting-directives',
+        },
+        {
+          foreground: '569CD6',
+          token: 'environment-directives-chorus',
+        },
+        { foreground: 'FFFFFF', token: 'environment-directives-verse' },
+        { foreground: 'DCDCAA', token: 'environment-directives-tab' },
+        {
+          foreground: 'FFFFFF',
+          token: 'environment-directives-bridge',
+        },
+        { foreground: 'FFFFFF', token: 'environment-directives-part' },
+        { foreground: 'B5CEA8', token: 'chord-diagrams' },
+        // { token: "chord-diagrams-chords", foreground: "D16969" },
+        { foreground: 'FFFFFF', token: 'chord-diagrams-define' },
+        { foreground: '808080', token: 'fonts-sizes-colours' },
+        { foreground: '808080', token: 'output-related-directives' },
+      ],
     });
 
     // Register a completion item provider for the new language
@@ -152,315 +153,315 @@ export class EditorService {
       provideCompletionItems: (model: any, position: any) => {
         var word = model.getWordUntilPosition(position);
         var range = {
-          startLineNumber: position.lineNumber,
+          endColumn: word.endColumn,
           endLineNumber: position.lineNumber,
           startColumn: word.startColumn,
-          endColumn: word.endColumn,
+          startLineNumber: position.lineNumber,
         };
         var suggestions = [
           // Chorus
           {
-            label: 'chorus',
-            kind: monaco.languages.CompletionItemKind.Snippet,
+            documentation: 'Chorus snipped.',
             insertText: ['{soc: Chorus}', '$0', '{eoc}'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: 'Chorus snipped.',
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            label: 'chorus',
             range: range,
           },
           {
-            label: 'soc',
-            kind: monaco.languages.CompletionItemKind.Snippet,
+            documentation: 'Start of chorus.',
             insertText: ['{soc: Chorus}', '$0'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: 'Start of chorus.',
-            range: range,
-          },
-          {
-            label: 'eoc',
-            kind: monaco.languages.CompletionItemKind.Text,
-            insertText: ['{eoc}'].join('\n'),
-            documentation: 'End of chorus.',
-            range: range,
-          },
-          {
-            label: 'start_of_chorus',
             kind: monaco.languages.CompletionItemKind.Snippet,
+            label: 'soc',
+            range: range,
+          },
+          {
+            documentation: 'End of chorus.',
+            insertText: ['{eoc}'].join('\n'),
+            kind: monaco.languages.CompletionItemKind.Text,
+            label: 'eoc',
+            range: range,
+          },
+          {
+            documentation: 'Start of chorus.',
             insertText: ['{start_of_chorus: Chorus}', '$0'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: 'Start of chorus.',
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            label: 'start_of_chorus',
             range: range,
           },
           {
-            label: 'end_of_chorus',
-            kind: monaco.languages.CompletionItemKind.Text,
-            insertText: ['{end_of_chorus}'].join('\n'),
             documentation: 'End of chorus.',
+            insertText: ['{end_of_chorus}'].join('\n'),
+            kind: monaco.languages.CompletionItemKind.Text,
+            label: 'end_of_chorus',
             range: range,
           },
 
           // Verse
           {
-            label: 'verse',
-            kind: monaco.languages.CompletionItemKind.Snippet,
+            documentation: 'Verse snipped.',
             insertText: ['{sov: Verse $0}', '', '{eov}'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: 'Verse snipped.',
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            label: 'verse',
             range: range,
           },
           {
-            label: 'verse_1',
-            kind: monaco.languages.CompletionItemKind.Snippet,
+            documentation: 'Verse 1 snipped.',
             insertText: ['{sov: Verse 1}', '$0', '{eov}'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: 'Verse 1 snipped.',
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            label: 'verse_1',
             range: range,
           },
           {
-            label: 'verse_2',
-            kind: monaco.languages.CompletionItemKind.Snippet,
+            documentation: 'Verse 2 snipped.',
             insertText: ['{sov: Verse 2}', '$0', '{eov}'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: 'Verse 2 snipped.',
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            label: 'verse_2',
             range: range,
           },
           {
-            label: 'verse_3',
-            kind: monaco.languages.CompletionItemKind.Snippet,
+            documentation: 'Verse 3 snipped.',
             insertText: ['{sov: Verse 3}', '$0', '{eov}'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: 'Verse 3 snipped.',
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            label: 'verse_3',
             range: range,
           },
           {
-            label: 'verse_4',
-            kind: monaco.languages.CompletionItemKind.Snippet,
+            documentation: 'Verse 4 snipped.',
             insertText: ['{sov: Verse 4}', '$0', '{eov}'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: 'Verse 4 snipped.',
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            label: 'verse_4',
             range: range,
           },
           {
-            label: 'verse_5',
-            kind: monaco.languages.CompletionItemKind.Snippet,
+            documentation: 'Verse 5 snipped.',
             insertText: ['{sov: Verse 5}', '$0', '{eov}'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: 'Verse 5 snipped.',
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            label: 'verse_5',
             range: range,
           },
           {
-            label: 'sov',
-            kind: monaco.languages.CompletionItemKind.Snippet,
+            documentation: 'Start of verse.',
             insertText: ['{sov: Verse $0}'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: 'Start of verse.',
-            range: range,
-          },
-          {
-            label: 'eov',
-            kind: monaco.languages.CompletionItemKind.Text,
-            insertText: ['{eov}'].join('\n'),
-            documentation: 'End of verse.',
-            range: range,
-          },
-          {
-            label: 'start_of_verse',
             kind: monaco.languages.CompletionItemKind.Snippet,
+            label: 'sov',
+            range: range,
+          },
+          {
+            documentation: 'End of verse.',
+            insertText: ['{eov}'].join('\n'),
+            kind: monaco.languages.CompletionItemKind.Text,
+            label: 'eov',
+            range: range,
+          },
+          {
+            documentation: 'Start of verse.',
             insertText: ['{start_of_verse: Verse $0}'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: 'Start of verse.',
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            label: 'start_of_verse',
             range: range,
           },
           {
-            label: 'end_of_verse',
-            kind: monaco.languages.CompletionItemKind.Text,
-            insertText: ['{end_of_verse}'].join('\n'),
             documentation: 'End of verse.',
+            insertText: ['{end_of_verse}'].join('\n'),
+            kind: monaco.languages.CompletionItemKind.Text,
+            label: 'end_of_verse',
             range: range,
           },
 
           // Bridge
           {
-            label: 'bridge',
-            kind: monaco.languages.CompletionItemKind.Snippet,
+            documentation: 'Bridge snipped.',
             insertText: ['{sob: Bridge}', '$0', '{eob}'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: 'Bridge snipped.',
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            label: 'bridge',
             range: range,
           },
           {
-            label: 'sob',
-            kind: monaco.languages.CompletionItemKind.Snippet,
+            documentation: 'Start of bridge.',
             insertText: ['{sob: Bridge}', '$0'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: 'Start of bridge.',
-            range: range,
-          },
-          {
-            label: 'eob',
-            kind: monaco.languages.CompletionItemKind.Text,
-            insertText: ['{eob}'].join('\n'),
-            documentation: 'End of bridge.',
-            range: range,
-          },
-          {
-            label: 'start_of_bridge',
             kind: monaco.languages.CompletionItemKind.Snippet,
+            label: 'sob',
+            range: range,
+          },
+          {
+            documentation: 'End of bridge.',
+            insertText: ['{eob}'].join('\n'),
+            kind: monaco.languages.CompletionItemKind.Text,
+            label: 'eob',
+            range: range,
+          },
+          {
+            documentation: 'Start of bridge.',
             insertText: ['{start_of_bridge: Bridge}', '$0'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: 'Start of bridge.',
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            label: 'start_of_bridge',
             range: range,
           },
           {
-            label: 'end_of_bridge',
-            kind: monaco.languages.CompletionItemKind.Text,
-            insertText: ['{end_of_bridge}'].join('\n'),
             documentation: 'End of bridge.',
+            insertText: ['{end_of_bridge}'].join('\n'),
+            kind: monaco.languages.CompletionItemKind.Text,
+            label: 'end_of_bridge',
             range: range,
           },
 
           // Part
           {
-            label: 'part',
-            kind: monaco.languages.CompletionItemKind.Snippet,
+            documentation: 'Part snipped.',
             insertText: ['{sop: $0}', '', '{eop}'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: 'Part snipped.',
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            label: 'part',
             range: range,
           },
           {
-            label: 'sop',
-            kind: monaco.languages.CompletionItemKind.Snippet,
+            documentation: 'Start of part.',
             insertText: ['{sop: $0}'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: 'Start of part.',
-            range: range,
-          },
-          {
-            label: 'eop',
-            kind: monaco.languages.CompletionItemKind.Text,
-            insertText: ['{eop}'].join('\n'),
-            documentation: 'End of part.',
-            range: range,
-          },
-          {
-            label: 'start_of_part',
             kind: monaco.languages.CompletionItemKind.Snippet,
+            label: 'sop',
+            range: range,
+          },
+          {
+            documentation: 'End of part.',
+            insertText: ['{eop}'].join('\n'),
+            kind: monaco.languages.CompletionItemKind.Text,
+            label: 'eop',
+            range: range,
+          },
+          {
+            documentation: 'Start of part.',
             insertText: ['{start_of_part: $0}'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: 'Start of part.',
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            label: 'start_of_part',
             range: range,
           },
           {
-            label: 'end_of_part',
-            kind: monaco.languages.CompletionItemKind.Text,
-            insertText: ['{end_of_part}'].join('\n'),
             documentation: 'End of part.',
+            insertText: ['{end_of_part}'].join('\n'),
+            kind: monaco.languages.CompletionItemKind.Text,
+            label: 'end_of_part',
             range: range,
           },
 
           // Tab
           {
-            label: 'tab',
-            kind: monaco.languages.CompletionItemKind.Snippet,
+            documentation: 'Tab snipped.',
             insertText: ['{sot}', '$0', '{eot}'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: 'Tab snipped.',
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            label: 'tab',
             range: range,
           },
           {
-            label: 'sot',
-            kind: monaco.languages.CompletionItemKind.Snippet,
+            documentation: 'Start of tab.',
             insertText: ['{sot}', '$0'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: 'Start of tab.',
-            range: range,
-          },
-          {
-            label: 'eot',
-            kind: monaco.languages.CompletionItemKind.Text,
-            insertText: ['{eot}'].join('\n'),
-            documentation: 'End of tab.',
-            range: range,
-          },
-          {
-            label: 'start_of_tab',
             kind: monaco.languages.CompletionItemKind.Snippet,
+            label: 'sot',
+            range: range,
+          },
+          {
+            documentation: 'End of tab.',
+            insertText: ['{eot}'].join('\n'),
+            kind: monaco.languages.CompletionItemKind.Text,
+            label: 'eot',
+            range: range,
+          },
+          {
+            documentation: 'Start of tab.',
             insertText: ['{start_of_tab}', '$0'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: 'Start of tab.',
-            range: range,
-          },
-          {
-            label: 'end_of_tab',
-            kind: monaco.languages.CompletionItemKind.Text,
-            insertText: ['{end_of_tab}'].join('\n'),
-            documentation: 'End of tab.',
-            range: range,
-          },
-          {
-            label: 'tab_template',
             kind: monaco.languages.CompletionItemKind.Snippet,
+            label: 'start_of_tab',
+            range: range,
+          },
+          {
+            documentation: 'End of tab.',
+            insertText: ['{end_of_tab}'].join('\n'),
+            kind: monaco.languages.CompletionItemKind.Text,
+            label: 'end_of_tab',
+            range: range,
+          },
+          {
+            documentation: 'Insert tab template.',
             insertText: ['e|----|', 'B|----|', 'G|----|', 'D|----|', 'A|----|', 'E|----|'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: 'Insert tab template.',
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            label: 'tab_template',
             range: range,
           },
 
           // Custom sections
           {
-            label: 'pre_chorus',
-            kind: monaco.languages.CompletionItemKind.Snippet,
+            documentation: 'Insert pre-chorus section.',
             insertText: ['{sop: Pre-Chorus}', '$0', '{eop}'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: 'Insert pre-chorus section.',
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            label: 'pre_chorus',
             range: range,
           },
           {
-            label: 'post_chorus',
-            kind: monaco.languages.CompletionItemKind.Snippet,
+            documentation: 'Insert post-chorus section.',
             insertText: ['{sop: Post-Chorus}', '$0', '{eop}'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: 'Insert post-chorus section.',
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            label: 'post_chorus',
             range: range,
           },
           {
-            label: 'intro',
-            kind: monaco.languages.CompletionItemKind.Snippet,
+            documentation: 'Insert intro section.',
             insertText: ['{sop: Intro}', '$0', '{eop}'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: 'Insert intro section.',
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            label: 'intro',
             range: range,
           },
           {
-            label: 'outro',
-            kind: monaco.languages.CompletionItemKind.Snippet,
+            documentation: 'Insert outro section.',
             insertText: ['{sop: Outro}', '$0', '{eop}'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: 'Insert outro section.',
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            label: 'outro',
             range: range,
           },
           {
-            label: 'instrumental',
-            kind: monaco.languages.CompletionItemKind.Snippet,
+            documentation: 'Insert instrumental section.',
             insertText: ['{sop: Instrumental}', '$0', '{eop}'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: 'Insert instrumental section.',
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            label: 'instrumental',
             range: range,
           },
           {
-            label: 'solo',
-            kind: monaco.languages.CompletionItemKind.Snippet,
+            documentation: 'Insert solo section.',
             insertText: ['{sop: Solo}', '$0', '{eop}'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: 'Insert solo section.',
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            label: 'solo',
             range: range,
           },
           {
-            label: 'comment',
-            kind: monaco.languages.CompletionItemKind.Snippet,
+            documentation: 'Insert comment.',
             insertText: '{c: $0}',
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            documentation: 'Insert comment.',
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            label: 'comment',
             range: range,
           },
         ];
@@ -470,15 +471,15 @@ export class EditorService {
 
     // Update editor options
     editor.updateOptions({
-      value: null,
-      theme: 'chordpro-theme',
-      scrollBeyondLastLine: false,
-      minimap: { enabled: true },
+      autoClosingBrackets: 'languageDefined',
       automaticLayout: true,
       fixedOverflowWidgets: true,
+      minimap: { enabled: true },
+      scrollBeyondLastLine: false,
+      theme: 'chordpro-theme',
+      value: null,
       wordWrap: 'on',
       wrappingStrategy: 'advanced',
-      autoClosingBrackets: 'languageDefined',
     });
 
     // Add chord-insert commands
@@ -502,9 +503,9 @@ export class EditorService {
   public insertChord(chord: string): void {
     this.monacoEditor.executeEdits('insert-chord', [
       {
+        forceMoveMarkers: true,
         range: this.monacoEditor.getSelection(),
         text: `[${chord}]`,
-        forceMoveMarkers: true,
       },
     ]);
 

@@ -1,6 +1,4 @@
-import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
-
+import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatGridListModule } from '@angular/material/grid-list';
@@ -13,15 +11,15 @@ export enum InlineType {
 }
 
 @Component({
+  imports: [MatGridListModule, MatDividerModule, MatButtonModule],
   selector: 'app-inline-selector',
-  imports: [CommonModule, MatGridListModule, MatDividerModule, MatButtonModule],
-  templateUrl: './inline-selector.component.html',
   styleUrl: './inline-selector.component.scss',
+  templateUrl: './inline-selector.component.html',
 })
 export class InlineSelectorComponent {
-  protected inlines: InlineType[] = [InlineType.SquareBrackets, InlineType.CurlyBrackets];
+  private readonly editorService: EditorService = inject(EditorService);
 
-  constructor(private readonly editorService: EditorService) {}
+  protected inlines: InlineType[] = [InlineType.SquareBrackets, InlineType.CurlyBrackets];
 
   insertInline(inline: string): void {
     const selectedText = this.editorService.monacoEditor.getModel().getValueInRange(this.editorService.monacoEditor.getSelection());
@@ -43,9 +41,9 @@ export class InlineSelectorComponent {
 
     this.editorService.monacoEditor.executeEdits('insert-preselected-text-with-inline', [
       {
+        forceMoveMarkers: true,
         range: this.editorService.monacoEditor.getSelection(),
         text: textToInsert,
-        forceMoveMarkers: true,
       },
     ]);
 

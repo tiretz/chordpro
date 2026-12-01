@@ -1,5 +1,4 @@
 import { Injectable } from '@angular/core';
-
 import { ChordProFormatter, ChordProParser, HtmlFormatter, HtmlTableFormatter, UltimateGuitarParser } from 'chordsheetjs';
 
 @Injectable({

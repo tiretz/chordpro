@@ -3,10 +3,10 @@ import { Component } from '@angular/core';
 import { MainComponent } from './modules/main/main.component';
 
 @Component({
-  selector: 'app-root',
   imports: [MainComponent],
-  templateUrl: './app.component.html',
+  selector: 'app-root',
   styleUrl: './app.component.scss',
+  templateUrl: './app.component.html',
 })
 export class AppComponent {
   title = 'Chordpro - Editor';

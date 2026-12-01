@@ -1,19 +1,17 @@
 import { Component, inject, OnInit } from '@angular/core';
-import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { MatDividerModule } from '@angular/material/divider';
-
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { Song } from 'chordsheetjs';
 
 import { ChordSheetService } from '../../services/chord-sheet.service';
 
 @Component({
-  selector: 'app-preview-dialog',
   imports: [MatDialogModule, MatButtonModule, MatDividerModule],
-  templateUrl: './preview-dialog.component.html',
+  selector: 'app-preview-dialog',
   styleUrl: './preview-dialog.component.scss',
+  templateUrl: './preview-dialog.component.html',
 })
 export class PreviewDialogComponent implements OnInit {
   private readonly chordSheetService: ChordSheetService = inject(ChordSheetService);

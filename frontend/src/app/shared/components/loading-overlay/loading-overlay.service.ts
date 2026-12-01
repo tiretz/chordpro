@@ -1,5 +1,4 @@
-import { Injectable } from '@angular/core';
-
+import { inject, Injectable } from '@angular/core';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 
 import { LoadingOverlayComponent } from './loading-overlay.component';
@@ -8,9 +7,9 @@ import { LoadingOverlayComponent } from './loading-overlay.component';
   providedIn: 'root',
 })
 export class LoadingOverlayService {
-  private overlayRef: MatDialogRef<LoadingOverlayComponent> | undefined;
+  private readonly dialog: MatDialog = inject(MatDialog);
 
-  constructor(private readonly dialog: MatDialog) {}
+  private overlayRef: MatDialogRef<LoadingOverlayComponent> | undefined;
 
   hide(): void {
     if (!this.overlayRef) {
@@ -24,9 +23,9 @@ export class LoadingOverlayService {
   show(message?: string): void {
     this.overlayRef = this.dialog.open(LoadingOverlayComponent, {
       disableClose: true,
-      hasBackdrop: true,
       enterAnimationDuration: '250ms',
       exitAnimationDuration: '250ms',
+      hasBackdrop: true,
       panelClass: 'loading-overlay-container',
     });
 

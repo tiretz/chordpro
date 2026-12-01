@@ -1,6 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable } from '@angular/core';
-
+import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 import { IChords } from '../models/chords.interface';
@@ -11,7 +10,7 @@ import { ITrack } from '../models/track.interface';
   providedIn: 'root',
 })
 export class ApiService {
-  constructor(private readonly http: HttpClient) {}
+  private readonly http: HttpClient = inject(HttpClient);
 
   public searchTracks(title: string, artists: string): Observable<ISearchTrack[]> {
     const params: Record<string, string> = {};

@@ -1,21 +1,18 @@
-import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
-
+import { Component, inject } from '@angular/core';
 import { MonacoEditorModule } from 'ngx-monaco-editor-v2';
 
-import { BpmService } from '../../services/bpm.service';
 import { EditorService } from '../../services/editor.service';
 
 @Component({
+  imports: [MonacoEditorModule],
   selector: 'app-monaco-editor',
-  imports: [CommonModule, MonacoEditorModule],
-  templateUrl: './monaco-editor.component.html',
   styleUrl: './monaco-editor.component.scss',
+  templateUrl: './monaco-editor.component.html',
 })
 export class MonacoEditorComponent {
-  options: any = {};
+  private readonly editorService: EditorService = inject(EditorService);
 
-  constructor(private readonly editorService: EditorService, private readonly bpmService: BpmService) {}
+  options: any = {};
 
   protected onDropAreaDragOver(event: DragEvent): void {
     event.stopImmediatePropagation();

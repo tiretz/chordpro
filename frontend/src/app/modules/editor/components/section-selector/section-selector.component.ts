@@ -1,6 +1,4 @@
-import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
-
+import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatGridListModule } from '@angular/material/grid-list';
@@ -26,12 +24,14 @@ export enum SectionType {
 }
 
 @Component({
+  imports: [MatGridListModule, MatDividerModule, MatButtonModule],
   selector: 'app-section-selector',
-  imports: [CommonModule, MatGridListModule, MatDividerModule, MatButtonModule],
-  templateUrl: './section-selector.component.html',
   styleUrl: './section-selector.component.scss',
+  templateUrl: './section-selector.component.html',
 })
 export class SectionSelectorComponent {
+  private readonly editorService: EditorService = inject(EditorService);
+
   protected sections: SectionType[] = [
     SectionType.Intro,
     SectionType.Verse_1,
@@ -49,8 +49,6 @@ export class SectionSelectorComponent {
     SectionType.Comment,
     SectionType.Tab,
   ];
-
-  constructor(private readonly editorService: EditorService) {}
 
   insertSection(section: string) {
     const selectedText = this.editorService.monacoEditor.getModel().getValueInRange(this.editorService.monacoEditor.getSelection());
@@ -129,9 +127,9 @@ export class SectionSelectorComponent {
       this.editorService.monacoEditor.trigger('editor', 'acceptSelectedSuggestion', {});
       this.editorService.monacoEditor.executeEdits('insert-preselected-text', [
         {
+          forceMoveMarkers: true,
           range: this.editorService.monacoEditor.getSelection(),
           text: selectedText,
-          forceMoveMarkers: true,
         },
       ]);
       this.editorService.monacoEditor.focus();
