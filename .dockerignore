@@ -1,0 +1,9 @@
+.git
+.venv
+node_modules
+**/node_modules
+backend
+dev.env
+prod.env
+frontend/.angular
+frontend/dist

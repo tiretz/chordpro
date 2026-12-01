@@ -1,0 +1,10 @@
+{
+  "name": "chordpro-workspace",
+  "private": true,
+  "packageManager": "pnpm@12.25.1",
+  "scripts": {
+    "start": "pnpm --filter chordpro start",
+    "build": "pnpm --filter chordpro build",
+    "test": "pnpm --filter chordpro test"
+  }
+}

@@ -1,3 +1,5 @@
 prod.env
 dev.env
 .DS_Store
+/.venv/
+/node_modules/

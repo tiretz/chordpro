@@ -7,6 +7,10 @@
   "eslint.codeActionsOnSave.mode": "all",
   "eslint.useFlatConfig": true,
   "eslint.validate": ["typescript"],
+  "python.analysis.autoImportCompletions": true,
+  "python.analysis.extraPaths": ["./backend"],
+  "python.analysis.typeCheckingMode": "basic",
+  "python.defaultInterpreterPath": "${workspaceFolder}/.venv",
   "[typescript]": {
     "editor.defaultFormatter": "esbenp.prettier-vscode"
   },

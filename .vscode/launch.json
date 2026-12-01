@@ -1,0 +1,48 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "backend",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": [
+        "app.main:app",
+        "--reload",
+        "--host",
+        "localhost",
+        "--port",
+        "8000"
+      ],
+      "cwd": "${workspaceFolder}/backend",
+      "envFile": "${workspaceFolder}/dev.env",
+      "python": "${workspaceFolder}/.venv/bin/python",
+      "windows": {
+        "python": "${workspaceFolder}/.venv/Scripts/python.exe"
+      },
+      "jinja": true,
+      "justMyCode": false
+    },
+    {
+      "name": "frontend",
+      "type": "chrome",
+      "request": "launch",
+      "preLaunchTask": "frontend: start",
+      "url": "http://localhost:4200/"
+    },
+    {
+      "name": "frontend tests",
+      "type": "chrome",
+      "request": "launch",
+      "preLaunchTask": "frontend: test",
+      "url": "http://localhost:9876/debug.html"
+    }
+  ],
+  "compounds": [
+    {
+      "name": "debug all",
+      "configurations": ["backend", "frontend"],
+      "stopAll": true
+    }
+  ]
+}

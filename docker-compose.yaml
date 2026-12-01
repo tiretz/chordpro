@@ -10,7 +10,8 @@ services:
 
   frontend:
     build:
-      context: frontend
+      context: .
+      dockerfile: frontend/Dockerfile
     restart: always
     depends_on:
       - backend
