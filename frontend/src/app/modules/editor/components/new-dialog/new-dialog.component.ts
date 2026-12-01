@@ -1,5 +1,5 @@
 import { Component, inject } from '@angular/core';
-import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -10,7 +10,6 @@ import { MatListModule, MatListOption, MatSelectionListChange } from '@angular/m
 
 import { ISearchTrack } from '../../../../core/models/search-track.interface';
 import { ApiService } from '../../../../core/services/api.service';
-import { requireTitleOrArtists } from '../../../../shared/validators/require-title-or-artists.validator';
 
 @Component({
   imports: [FormsModule, ReactiveFormsModule, MatDialogModule, MatListModule, MatGridListModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatIconModule],
@@ -30,11 +29,7 @@ export class NewDialogComponent {
   constructor() {
     this.formGroup = this.formBuilder.group(
       {
-        artists: [''],
-        title: [''],
-      },
-      {
-        validators: [requireTitleOrArtists],
+        query: ['', Validators.required],
       },
     );
   }
@@ -56,11 +51,12 @@ export class NewDialogComponent {
   }
 
   protected async searchTracks(): Promise<void> {
-    if (this.formGroup.get('title')?.invalid && this.formGroup.get('artists')?.invalid) {
+    const query: string = this.formGroup.get('query')?.value.trim();
+    if (!query) {
       return;
     }
 
-    this.apiService.searchTracks(this.formGroup.get('title')?.value, this.formGroup.get('artists')?.value).subscribe({
+    this.apiService.searchTracks(query).subscribe({
       next: (searchTracks: ISearchTrack[]) => {
         this.searchResults = searchTracks;
       },

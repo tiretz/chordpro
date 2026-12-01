@@ -12,18 +12,8 @@ import { ITrack } from '../models/track.interface';
 export class ApiService {
   private readonly http: HttpClient = inject(HttpClient);
 
-  public searchTracks(title: string, artists: string): Observable<ISearchTrack[]> {
-    const params: Record<string, string> = {};
-
-    if (title) {
-      params['title'] = title;
-    }
-
-    if (artists) {
-      params['artists'] = artists;
-    }
-
-    return this.http.get<ISearchTrack[]>('track/search', { params });
+  public searchTracks(query: string): Observable<ISearchTrack[]> {
+    return this.http.get<ISearchTrack[]>('track/search', { params: { query } });
   }
 
   public getTrack(trackId: string): Observable<ITrack> {

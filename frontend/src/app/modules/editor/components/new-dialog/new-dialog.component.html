@@ -4,25 +4,13 @@
   <mat-dialog-content class="mat-typography overflow-hidden">
     <div class="container-fluid px-0">
       <div class="row g-3 mt-0">
-        <div class="col-8">
+        <div class="col">
           <mat-form-field class="w-100">
-            <mat-label>Track title</mat-label>
-            <input matInput formControlName="title" cdkFocusInitial placeholder="Title of the track" (keydown.enter)="searchTracks()" />
-            <mat-hint align="start">Optional if song artist(s) is/were given</mat-hint>
-            @if (formGroup.get('title')?.value) {
-              <button matSuffix mat-icon-button type="button" aria-label="Clear" (click)="formGroup.get('title')?.setValue('')">
-                <mat-icon>close</mat-icon>
-              </button>
-            }
-          </mat-form-field>
-        </div>
-        <div class="col-4">
-          <mat-form-field class="w-100">
-            <mat-label>Track artist(s)</mat-label>
-            <input matInput formControlName="artists" placeholder="Artist(s) of the track" (keydown.enter)="searchTracks()" />
-            <mat-hint align="start">Optional if song title is given</mat-hint>
-            @if (formGroup.get('artists')?.value) {
-              <button matSuffix mat-icon-button type="button" aria-label="Clear" (click)="formGroup.get('artists')?.setValue('')">
+            <mat-label>Search tracks</mat-label>
+            <input matInput formControlName="query" cdkFocusInitial placeholder="Track title, artist, or both" (keydown.enter)="searchTracks()" />
+            <mat-hint>For a narrower search, try track:Title artist:Name.</mat-hint>
+            @if (formGroup.get('query')?.value) {
+              <button matSuffix mat-icon-button type="button" aria-label="Clear" (click)="formGroup.get('query')?.setValue('')">
                 <mat-icon>close</mat-icon>
               </button>
             }

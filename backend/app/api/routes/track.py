@@ -16,10 +16,10 @@ def get_track_chordpro_template() -> str:
 
 
 @router.get("/search")
-def search_tracks(*, spotify: SpotifyDep, title: Annotated[str | None, Query()] = None, artists: Annotated[list[str] | None, Query()] = None) -> list[SearchTrackSchema]:
-    """Search for tracks by title and / or artist(s)."""
+def search_tracks(*, spotify: SpotifyDep, query: Annotated[str, Query(min_length=1)]) -> list[SearchTrackSchema]:
+    """Search Spotify tracks using its free-text query and supported field filters."""
 
-    return service.search_tracks(spotify, title, artists)
+    return service.search_tracks(spotify, query)
 
 
 @router.get("/{id}")

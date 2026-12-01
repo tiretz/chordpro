@@ -84,26 +84,30 @@ def get_track(genius: Genius, spotify: Spotify, id: str) -> TrackSchema:
     )
 
 
-def search_tracks(spotify: Spotify, title: str | None, artists: list[str] | None) -> list[SearchTrackSchema]:
+def search_tracks(spotify: Spotify, query: str) -> list[SearchTrackSchema]:
     """Spotify search
     https://developer.spotify.com/documentation/web-api/reference/search
     """
 
-    if title and artists:
-        search_query: str = f"""{title.replace(" ", "%2520")}{f"%2520artist%3A{",".join(artists)}".replace(" ", "%2520")}"""
-
-    elif title and not artists:
-        search_query: str = title.replace(" ", "%2520")
-
-    elif not title and artists:
-        search_query: str = ",".join(artists).replace(" ", "%2520")
-
-    else:
+    search_query: str = query.strip()
+    if not search_query:
         raise BadRequestException("Invalid search parameters!")
 
-    search_results: dict = cast(dict, spotify.search(search_query, 40, 0, "track"))
+    limit: int = 10
+    max_results: int = 40
+    search_result_items: list[dict] = []
+    total_results: int = 0
 
-    if search_results["tracks"]["total"] == 0:
+    for offset in range(0, max_results, limit):
+        search_results: dict = cast(dict, spotify.search(search_query, limit=limit, offset=offset, type="track"))
+        tracks_result: dict = search_results["tracks"]
+        total_results = tracks_result["total"]
+        search_result_items.extend(tracks_result["items"])
+
+        if not tracks_result["items"] or len(search_result_items) >= total_results:
+            break
+
+    if total_results == 0:
         return []
 
     tracks: list[SearchTrackSchema] = [
@@ -116,7 +120,7 @@ def search_tracks(spotify: Spotify, title: str | None, artists: list[str] | None
             spotify_url=item["external_urls"]["spotify"],
             title=item["name"],
         )
-        for item in search_results["tracks"]["items"]
+        for item in search_result_items
     ]
 
     return tracks
