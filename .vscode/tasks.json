@@ -6,6 +6,7 @@
       "type": "shell",
       "command": "${workspaceFolder}/.venv/bin/python",
       "args": ["-m", "pip", "install", "-r", "backend/requirements.txt"],
+      "inAgents": true,
       "windows": {
         "command": "${workspaceFolder}/.venv/Scripts/python.exe"
       },
@@ -18,6 +19,7 @@
       "type": "shell",
       "command": "pnpm",
       "args": ["--filter", "chordpro", "start"],
+      "inAgents": true,
       "options": {
         "cwd": "${workspaceFolder}"
       },
@@ -34,6 +36,19 @@
             "regexp": "Application bundle generation complete"
           }
         }
+      }
+    },
+    {
+      "label": "backend: start",
+      "type": "shell",
+      "command": "${workspaceFolder}/.venv/bin/python",
+      "args": ["-m", "uvicorn", "app.main:app", "--app-dir", "${workspaceFolder}/backend", "--reload", "--env-file", "${workspaceFolder}/dev.env", "--port", "8000"],
+      "inAgents": true,
+      "windows": {
+        "command": "${workspaceFolder}/.venv/Scripts/python.exe"
+      },
+      "options": {
+        "cwd": "${workspaceFolder}/backend"
       }
     },
     {
