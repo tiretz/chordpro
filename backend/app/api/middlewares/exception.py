@@ -33,14 +33,16 @@ class ExceptionHandlerMiddleware(BaseHTTPMiddleware):
             return self.__create_error_response(status.HTTP_500_INTERNAL_SERVER_ERROR, "Internal Server Error", str(ie))
 
         except HTTPException as he:
-            return self.__create_error_response(he.status_code, "Client Error", str(he.detail))
+            error: str = "Client Error" if he.status_code < status.HTTP_500_INTERNAL_SERVER_ERROR else "Server Error"
+            return self.__create_error_response(he.status_code, error, str(he.detail), headers=he.headers)
 
         except Exception as e:
             return self.__create_error_response(status.HTTP_500_INTERNAL_SERVER_ERROR, "Internal Server Error", str(e))
 
-    def __create_error_response(self, status_code: int, error: str, message: str) -> JSONResponse:
+    def __create_error_response(self, status_code: int, error: str, message: str, headers: dict[str, str] | None = None) -> JSONResponse:
 
         return JSONResponse(
             status_code=status_code,
             content=jsonable_encoder({"status": status_code, "error": error, "message": message}),
+            headers=headers,
         )

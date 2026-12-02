@@ -1,17 +1,56 @@
+from collections.abc import Callable
+from typing import NoReturn, TypeVar, cast
+
 from dateutil.parser import parse
 from fastapi import HTTPException
-from typing import cast
-
 from langdetect import detect
 from lyricsgenius import Genius
 from lyricsgenius.types.song import Song
+from requests.exceptions import RequestException
 from sonovault import SonoVault, SonoVaultError
 from spotipy import Spotify
+from spotipy.exceptions import SpotifyException
+from spotipy.oauth2 import SpotifyOauthError
 
 from app.core.exceptions import BadRequestException, InternalServerErrorException
 from app.schemas.track import TrackSchema, SearchTrackSchema
 from app.utils.duration import get_duration_in_minutes_and_seconds
 from app.utils.lyrics import adapt_lyrics_to_chordpro
+
+T = TypeVar("T")
+
+
+def _raise_spotify_exception(error: SpotifyException) -> NoReturn:
+    if error.http_status == 400:
+        message: str = error.msg.partition("\n")[2].strip() or "Spotify rejected the request."
+        raise HTTPException(status_code=400, detail=f"Spotify rejected the request: {message}") from error
+
+    if error.http_status == 404:
+        raise HTTPException(status_code=404, detail="The requested Spotify item was not found.") from error
+
+    if error.http_status == 429:
+        retry_after: str | None = error.headers.get("Retry-After")
+        detail: str = "Spotify rate limit reached."
+        if retry_after:
+            detail = f"{detail} Retry after {retry_after} seconds."
+        headers: dict[str, str] | None = {"Retry-After": retry_after} if retry_after else None
+        raise HTTPException(status_code=429, detail=detail, headers=headers) from error
+
+    if error.http_status in (401, 403):
+        raise HTTPException(status_code=502, detail="Spotify authentication or access configuration failed.") from error
+
+    raise HTTPException(status_code=502, detail=f"Spotify API request failed with HTTP {error.http_status}.") from error
+
+
+def _spotify_request(operation: Callable[[], T]) -> T:
+    try:
+        return operation()
+    except SpotifyException as error:
+        _raise_spotify_exception(error)
+    except SpotifyOauthError as error:
+        raise HTTPException(status_code=502, detail="Spotify authentication failed.") from error
+    except RequestException as error:
+        raise HTTPException(status_code=502, detail="Unable to connect to Spotify.") from error
 
 
 def determine_language(lyrics: str | None) -> str:
@@ -56,7 +95,7 @@ def get_track_chordpro_template(
 def get_track(genius: Genius, sonovault: SonoVault, spotify: Spotify, id: str) -> TrackSchema:
     """Get track data by track ID"""
 
-    track_result: dict = cast(dict, spotify.track(track_id=id))
+    track_result: dict = cast(dict, _spotify_request(lambda: spotify.track(track_id=id)))
 
     try:
         resolution: dict = cast(dict, sonovault.tracks.resolve(input_type="spotify_id", items=[id]))
@@ -127,21 +166,10 @@ def search_tracks(spotify: Spotify, query: str) -> list[SearchTrackSchema]:
     if not search_query:
         raise BadRequestException("Invalid search parameters!")
 
-    limit: int = 10
-    max_results: int = 40
-    search_result_items: list[dict] = []
-    total_results: int = 0
+    search_results: dict = cast(dict, _spotify_request(lambda: spotify.search(search_query, limit=10, offset=0, type="track")))
+    search_result_items: list[dict] = search_results["tracks"]["items"]
 
-    for offset in range(0, max_results, limit):
-        search_results: dict = cast(dict, spotify.search(search_query, limit=limit, offset=offset, type="track"))
-        tracks_result: dict = search_results["tracks"]
-        total_results = tracks_result["total"]
-        search_result_items.extend(tracks_result["items"])
-
-        if not tracks_result["items"] or len(search_result_items) >= total_results:
-            break
-
-    if total_results == 0:
+    if not search_result_items:
         return []
 
     tracks: list[SearchTrackSchema] = [

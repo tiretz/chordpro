@@ -8,7 +8,76 @@ mat-hint {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-mat-selection-list {
-  max-height: 500px;
-  overflow: auto;
+.track-search-content {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.track-search-content--has-results {
+  height: 65vh;
+}
+
+.track-search-layout {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.track-search-header {
+  flex: 0 0 auto;
+}
+
+.track-search-controls {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.track-search-field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.track-search-button {
+  flex: 0 0 auto;
+  margin-top: 0.75rem;
+  padding-top: 0;
+}
+
+.track-search-button-content {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.track-search-divider {
+  margin: 0.75rem 0;
+}
+
+.track-search-results {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+.track-search-option {
+  margin-bottom: 0.625rem;
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+.track-search-option:last-child {
+  margin-bottom: 0;
+}
+
+.track-search-album-cover {
+  width: 80px;
+  height: 80px;
+  border-radius: 0;
+  margin-top: 0;
+  margin-left: 0;
 }

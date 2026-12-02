@@ -1,51 +1,49 @@
 <h2 mat-dialog-title>Insert new track template</h2>
 <mat-divider></mat-divider>
 <form [formGroup]="formGroup">
-  <mat-dialog-content class="mat-typography overflow-hidden">
-    <div class="container-fluid px-0">
-      <div class="row g-3 mt-0 align-items-start">
-        <div class="col">
-          <mat-form-field class="w-100">
+  <mat-dialog-content
+    class="mat-typography track-search-content"
+    [class.track-search-content--has-results]="searchResults.length > 0"
+  >
+    <div class="track-search-layout">
+      <div class="track-search-header">
+        <div class="track-search-controls">
+          <mat-form-field class="track-search-field">
             <mat-label>Search tracks</mat-label>
             <input matInput formControlName="query" cdkFocusInitial placeholder="Track title, artist, or both" (keydown.enter)="searchTracks()" />
             <mat-hint>For a narrower search, try track:Title artist:Name.</mat-hint>
-            @if (formGroup.get('query')?.value) {
+            @if (formGroup.get("query")?.value) {
               <button matSuffix mat-icon-button type="button" aria-label="Clear" (click)="formGroup.get('query')?.setValue('')">
                 <mat-icon>close</mat-icon>
               </button>
             }
           </mat-form-field>
-        </div>
-        <div class="col-auto pt-2">
-          <button mat-flat-button type="button" [disabled]="formGroup.invalid" (click)="searchTracks()">
-            <mat-icon>search</mat-icon>
-            <span>Search</span>
+          <button mat-flat-button class="track-search-button" type="button" [disabled]="formGroup.invalid" (click)="searchTracks()">
+            <span class="track-search-button-content">
+              <mat-icon>search</mat-icon>
+              <span>Search</span>
+            </span>
           </button>
         </div>
+        @if (searchError) {
+          <div class="text-danger" role="alert">{{ searchError }}</div>
+        }
+        @if (searchResults.length > 0) {
+          <mat-divider class="track-search-divider"></mat-divider>
+        }
       </div>
       @if (searchResults.length > 0) {
-        <div class="row g-3 mt-0">
-          <div class="col">
-            <mat-divider></mat-divider>
-          </div>
-        </div>
-      }
-      <div class="row g-3 mt-0">
-        <div class="col">
-          @if (searchResults.length > 0) {
-            <mat-selection-list #searchResultList class="w-100" role="list" [multiple]="false" [hideSingleSelectionIndicator]="true" (selectionChange)="onSongSelected($event, searchResultList.selectedOptions.selected)">
-              @for (searchResult of searchResults; track searchResult) {
-                <mat-list-option role="listitem" [value]="searchResult" style="margin-bottom: 10px; background-color: rgba(255, 255, 255, 0.04)">
-                  <img matListItemAvatar [src]="searchResult.albumCoverUrl" alt="" style="border-radius: 0px; margin-top: 0px; margin-left: 0px; width: 80px; height: 80px" />
-                  <div matListItemTitle>{{ searchResult.title }}</div>
-                  <div matListItemLine class="text-white-50">{{ searchResult.artists.join(", ") }}</div>
-                  <div matListItemLine class="text-white-50 fw-lighter">{{ searchResult.albumName }}</div>
-                </mat-list-option>
-              }
-            </mat-selection-list>
+        <mat-selection-list #searchResultList class="track-search-results" role="list" [multiple]="false" [hideSingleSelectionIndicator]="true" (selectionChange)="onSongSelected($event, searchResultList.selectedOptions.selected)">
+          @for (searchResult of searchResults; track searchResult.id) {
+            <mat-list-option class="track-search-option" role="listitem" [value]="searchResult">
+              <img matListItemAvatar class="track-search-album-cover" [src]="searchResult.albumCoverUrl" alt="" loading="lazy" decoding="async" />
+              <div matListItemTitle>{{ searchResult.title }}</div>
+              <div matListItemLine class="text-white-50">{{ searchResult.artists.join(", ") }}</div>
+              <div matListItemLine class="text-white-50 fw-lighter">{{ searchResult.albumName }}</div>
+            </mat-list-option>
           }
-        </div>
-      </div>
+        </mat-selection-list>
+      }
     </div>
   </mat-dialog-content>
   <mat-dialog-actions align="end">

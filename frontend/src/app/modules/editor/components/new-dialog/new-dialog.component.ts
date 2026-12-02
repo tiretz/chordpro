@@ -1,4 +1,5 @@
-import { Component, inject } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormBuilder, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -19,19 +20,19 @@ import { ApiService } from '../../../../core/services/api.service';
 })
 export class NewDialogComponent {
   private readonly apiService: ApiService = inject(ApiService);
+  private readonly changeDetectorRef: ChangeDetectorRef = inject(ChangeDetectorRef);
   private readonly dialogRef: MatDialogRef<NewDialogComponent> = inject(MatDialogRef<NewDialogComponent>);
   private readonly formBuilder: FormBuilder = inject(FormBuilder);
 
   protected formGroup: FormGroup;
   protected searchResults: ISearchTrack[] = [];
+  protected searchError: string | null = null;
   protected selectedSearchTrack: ISearchTrack | undefined;
 
   constructor() {
-    this.formGroup = this.formBuilder.group(
-      {
-        query: ['', Validators.required],
-      },
-    );
+    this.formGroup = this.formBuilder.group({
+      query: ['', Validators.required],
+    });
   }
 
   protected async onInsertTrackTemplateButtonClick(): Promise<void> {
@@ -56,9 +57,19 @@ export class NewDialogComponent {
       return;
     }
 
+    this.searchError = null;
+    this.searchResults = [];
+    this.selectedSearchTrack = undefined;
+
     this.apiService.searchTracks(query).subscribe({
+      error: (error: HttpErrorResponse) => {
+        const message: unknown = error.error?.message ?? error.error?.detail;
+        this.searchError = typeof message === 'string' ? message : 'Spotify search failed. Please try again.';
+        this.changeDetectorRef.detectChanges();
+      },
       next: (searchTracks: ISearchTrack[]) => {
         this.searchResults = searchTracks;
+        this.changeDetectorRef.detectChanges();
       },
     });
   }
