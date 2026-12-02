@@ -1,4 +1,4 @@
-FROM python:3.14
+FROM python:3.15
 
 WORKDIR /code
 
@@ -6,7 +6,7 @@ COPY ./requirements.txt /code/requirements.txt
 
 RUN pip install --no-cache-dir --upgrade pip && \
     while IFS= read -r package; do \
-        pip install --no-cache-dir --upgrade "$package"; \
+    pip install --no-cache-dir --upgrade "$package"; \
     done < /code/requirements.txt
 
 COPY ./app /code/app

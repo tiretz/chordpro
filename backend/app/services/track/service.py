@@ -1,12 +1,14 @@
 from dateutil.parser import parse
+from fastapi import HTTPException
 from typing import cast
 
 from langdetect import detect
 from lyricsgenius import Genius
 from lyricsgenius.types.song import Song
+from sonovault import SonoVault, SonoVaultError
 from spotipy import Spotify
 
-from app.core.exceptions import BadRequestException
+from app.core.exceptions import BadRequestException, InternalServerErrorException
 from app.schemas.track import TrackSchema, SearchTrackSchema
 from app.utils.duration import get_duration_in_minutes_and_seconds
 from app.utils.lyrics import adapt_lyrics_to_chordpro
@@ -28,7 +30,9 @@ def determine_language(lyrics: str | None) -> str:
             return "English"
 
 
-def get_track_chordpro_template(title: str | None = None, artists: list[str] | None = None, album_name: str | None = None, time_signature: str | None = None, duration: str | None = None, lyrics: str | None = None) -> str:
+def get_track_chordpro_template(
+    title: str | None = None, artists: list[str] | None = None, album_name: str | None = None, time_signature: str | None = None, duration: str | None = None, lyrics: str | None = None, key: str | None = None, tempo: float | None = None
+) -> str:
 
     language: str = determine_language(lyrics)
 
@@ -36,8 +40,8 @@ def get_track_chordpro_template(title: str | None = None, artists: list[str] | N
         f"{{title: {title or ""}}}",
         f"{{artist: {", ".join(artists) if artists else ""}}}",
         f"{{album: {album_name or ""}}}",
-        f"{{key: }}",
-        f"{{tempo: }}",
+        f"{{key: {key or ''}}}",
+        f"{{tempo: {tempo if tempo is not None else ''}}}",
         f"{{time: {time_signature or "4/4"}}}",
         f"{{duration: {duration or "0:00"}}}",
         f"{{midi: PC0.0:0}}",
@@ -49,10 +53,40 @@ def get_track_chordpro_template(title: str | None = None, artists: list[str] | N
     return "\n".join([x for x in fields if x is not None])
 
 
-def get_track(genius: Genius, spotify: Spotify, id: str) -> TrackSchema:
+def get_track(genius: Genius, sonovault: SonoVault, spotify: Spotify, id: str) -> TrackSchema:
     """Get track data by track ID"""
 
     track_result: dict = cast(dict, spotify.track(track_id=id))
+
+    try:
+        resolution: dict = cast(dict, sonovault.tracks.resolve(input_type="spotify_id", items=[id]))
+    except SonoVaultError as error:
+        raise HTTPException(status_code=502, detail=f"SonoVault request failed: {error}") from error
+
+    results: list[dict] = resolution.get("results", [])
+
+    if len(results) != 1:
+        raise InternalServerErrorException("SonoVault returned an unexpected track resolution.")
+
+    match results[0].get("status"):
+        case "matched":
+            sonovault_track: dict = results[0].get("track") or {}
+
+            if not sonovault_track:
+                raise InternalServerErrorException("SonoVault returned a matched result without track data.")
+
+            key: str | None = sonovault_track.get("key_musical")
+            tempo: float | None = sonovault_track.get("bpm")
+
+        case "not_found":
+            key = None
+            tempo = None
+
+        case "skipped_no_credits":
+            raise HTTPException(status_code=429, detail="SonoVault monthly API quota has been exhausted.")
+
+        case _:
+            raise HTTPException(status_code=502, detail="SonoVault returned an unexpected track resolution status.")
 
     genius_result: Song | None = genius.search_song(artist=", ".join([artist["name"] for artist in track_result["artists"]]), title=track_result["name"])
 
@@ -63,7 +97,7 @@ def get_track(genius: Genius, spotify: Spotify, id: str) -> TrackSchema:
     time_signature: str = "4/4"
     title: str = track_result["name"]
 
-    chordpro_body: str = get_track_chordpro_template(title, artists, album_name, time_signature, duration, lyrics)
+    chordpro_body: str = get_track_chordpro_template(title, artists, album_name, time_signature, duration, lyrics, key, tempo)
 
     return TrackSchema(
         album_cover_url=track_result["album"]["images"][0]["url"],
@@ -74,11 +108,11 @@ def get_track(genius: Genius, spotify: Spotify, id: str) -> TrackSchema:
         chordpro_body=chordpro_body,
         duration=duration,
         id=track_result["id"],
-        key="",
+        key=key,
         lyrics=lyrics,
         mode="",
         spotify_url=track_result["external_urls"]["spotify"],
-        tempo=0,
+        tempo=tempo,
         time_signature=time_signature,
         title=title,
     )

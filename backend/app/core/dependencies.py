@@ -1,7 +1,9 @@
+from collections.abc import Iterator
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, HTTPException
 from lyricsgenius import Genius
+from sonovault import SonoVault
 from spotipy import Spotify
 from spotipy.oauth2 import SpotifyClientCredentials
 
@@ -30,5 +32,14 @@ async def get_spotify():
     return spotify
 
 
+def get_sonovault() -> Iterator[SonoVault]:
+    if not settings.sonovault_api_key:
+        raise HTTPException(status_code=503, detail="SonoVault API key is not configured.")
+
+    with SonoVault(api_key=settings.sonovault_api_key) as client:
+        yield client
+
+
 GeniusDep = Annotated[Genius, Depends(get_genius)]
 SpotifyDep = Annotated[Spotify, Depends(get_spotify)]
+SonoVaultDep = Annotated[SonoVault, Depends(get_sonovault)]

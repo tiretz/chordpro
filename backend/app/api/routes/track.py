@@ -1,7 +1,7 @@
 from typing import Annotated
 from fastapi import APIRouter, Path, Query
 
-from app.core.dependencies import GeniusDep, SpotifyDep
+from app.core.dependencies import GeniusDep, SonoVaultDep, SpotifyDep
 from app.schemas.track import TrackSchema, SearchTrackSchema
 from app.services.track import service
 
@@ -23,7 +23,7 @@ def search_tracks(*, spotify: SpotifyDep, query: Annotated[str, Query(min_length
 
 
 @router.get("/{id}")
-def get_track_by_id(*, genius: GeniusDep, spotify: SpotifyDep, id: Annotated[str, Path()]) -> TrackSchema:
+def get_track_by_id(*, genius: GeniusDep, sonovault: SonoVaultDep, spotify: SpotifyDep, id: Annotated[str, Path()]) -> TrackSchema:
     """Get track by ID."""
 
-    return service.get_track(genius, spotify, id)
+    return service.get_track(genius, sonovault, spotify, id)
