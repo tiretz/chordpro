@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, inject, OnDestroy, ViewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatDividerModule } from '@angular/material/divider';
@@ -20,17 +20,29 @@ import { EditorService } from './services/editor.service';
   styleUrl: './editor.component.scss',
   templateUrl: './editor.component.html',
 })
-export class EditorComponent {
+export class EditorComponent implements AfterViewInit, OnDestroy {
   private readonly dialog = inject(MatDialog);
   private readonly editorService = inject(EditorService);
 
-  protected onEditorContainerResize(): void {
-    // Resize editor
-    const editors = (<any>window).monaco.editor.getEditors();
+  @ViewChild('editorContainer', { read: ElementRef })
+  private editorContainer!: ElementRef<HTMLElement>;
+  private resizeObserver?: ResizeObserver;
 
-    if (editors && editors.length > 0) {
-      editors[0].layout();
-    }
+  ngAfterViewInit(): void {
+    this.resizeObserver = new ResizeObserver(() => this.layoutMonacoEditor());
+    this.resizeObserver.observe(this.editorContainer.nativeElement);
+  }
+
+  ngOnDestroy(): void {
+    this.resizeObserver?.disconnect();
+  }
+
+  protected onEditorContainerResize(): void {
+    this.layoutMonacoEditor();
+  }
+
+  private layoutMonacoEditor(): void {
+    this.editorService.monacoEditor?.layout();
   }
 
   protected showPreview(): void {

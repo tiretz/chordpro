@@ -36,6 +36,14 @@ body {
   font-family: Roboto, "Helvetica Neue", sans-serif;
 }
 
+html.cdk-global-scrollblock {
+  scrollbar-width: none;
+}
+
+html.cdk-global-scrollblock::-webkit-scrollbar {
+  display: none;
+}
+
 // show label for more dense inputs as well
 :root {
   --mat-form-field-filled-label-display: block;

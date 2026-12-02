@@ -8,7 +8,7 @@
     <mat-divider></mat-divider>
     <app-bpm-counter></app-bpm-counter>
   </mat-sidenav>
-  <mat-sidenav-content (window:resize)="onEditorContainerResize()" onresize="onEditorContainerResize()">
+  <mat-sidenav-content #editorContainer (window:resize)="onEditorContainerResize()">
     <app-monaco-editor></app-monaco-editor>
   </mat-sidenav-content>
 </mat-sidenav-container>
