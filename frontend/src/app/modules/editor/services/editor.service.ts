@@ -1,8 +1,9 @@
 import { inject, Injectable } from '@angular/core';
-import { BehaviorSubject, firstValueFrom, Observable } from 'rxjs';
+import { BehaviorSubject, firstValueFrom, Observable, Subscription } from 'rxjs';
 
 import { IChords } from '../../../core/models/chords.interface';
 import { ApiService } from '../../../core/services/api.service';
+import { ChordProFormat, ChordProFormatService } from '../../../core/services/chordpro-format.service';
 import { BpmService } from './bpm.service';
 
 @Injectable({
@@ -11,10 +12,12 @@ import { BpmService } from './bpm.service';
 export class EditorService {
   private readonly apiService: ApiService = inject(ApiService);
   private readonly bpmService: BpmService = inject(BpmService);
+  private readonly formatSettingsService: ChordProFormatService = inject(ChordProFormatService);
 
   public chords: BehaviorSubject<string[]> = new BehaviorSubject<string[]>([]);
   public chords$: Observable<string[]> = this.chords.asObservable();
   private currentKeyAndChords: [string | undefined, string[] | undefined] = [undefined, undefined];
+  private formatSubscription: Subscription | undefined;
   public monacoEditor: any | undefined;
 
   constructor() {
@@ -70,9 +73,6 @@ export class EditorService {
   public init(editor: any) {
     const monaco = (<any>window).monaco;
 
-    // Register a new language
-    monaco.languages.register({ id: 'chordpro' });
-
     // Language configuration
     const languageConfig = {
       autoClosingPairs: [
@@ -92,28 +92,48 @@ export class EditorService {
       ],
     };
 
-    monaco.languages.setLanguageConfiguration('chordpro', languageConfig);
+    const formats: ChordProFormat[] = ['chordpro', 'songbookpro'];
 
-    // Register a tokens provider for the language
-    monaco.languages.setMonarchTokensProvider('chordpro', {
-      defaultToken: '',
-      tokenizer: {
-        root: [
-          [/\{(title|t|subtitle|st|su|album|artist|author|key|k|ok|capo|tempo|time|duration|book|number|flow|midi|midi-index|pitch|keywords|topic|copyright|footer|f|ccli|restrictions|composer|lyricist)(:[^{}]*)\}/, 'meta-data-directives'],
-          [/\{(comment|c|comment_bold|cb|comment_italic|ci|guitar_comment|gc)(:[^{}]*)\}/, 'formatting-directives'],
-          [/\{((start_of_chorus|soc)(:([^{}]*))?|end_of_chorus|eoc)\}/, 'environment-directives-chorus'],
-          [/\{((start_of_verse|sov)(:([^{}]*))?|end_of_verse|eov)\}/, 'environment-directives-verse'],
-          [/\{((start_of_tab|sot)(:([^{}]*))?|end_of_tab|eot)\}/, 'environment-directives-tab'],
-          [/\{((start_of_bridge|sob)((:|\\s)([^{}]*))?|end_of_bridge|eob)\}/, 'environment-directives-bridge'],
-          [/\{((start_of_part|sop)((:|\\s)([^{}]*))?|end_of_p|eop)\}/, 'environment-directives-part'],
-          [/\[.*?\]/, 'chord-diagrams'],
-          // [/((E|e|B|b|G|g|D|d|A|a){1}\\||\\|{1,2})/, "chord-diagrams-chords"],
-          [/\{(define)(:([^{}]*))?\}/, 'chord-diagrams-define'],
-          [/\{(textsize|textfont|chordsize|chordfont)(:([^{}]*))?\}/, 'fonts-sizes-colours'],
-          [/\{(new_page|np|new_physical_page|npp)([^{}]*)\}/, 'output-related-directives'],
-        ],
-      },
-    });
+    for (const format of formats) {
+      monaco.languages.register({ id: format });
+      monaco.languages.setLanguageConfiguration(format, languageConfig);
+
+      monaco.languages.setMonarchTokensProvider(format, {
+        defaultToken: '',
+        tokenizer: {
+          root: [
+            [/\{(new_song|ns)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'preamble-directives'],
+            [
+              format === 'chordpro'
+                ? /\{(title|t|sorttitle|subtitle|st|artist|sortartist|composer|lyricist|copyright|album|year|key|time|tempo|duration|capo|tag|meta)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/
+                : /\{(title|t|sorttitle|subtitle|st|su|sortartist|artist|author|composer|lyricist|copyright|album|year|key|k|ok|time|tempo|duration|capo|tag|meta|book|number|flow|midi|midi-index|pitch|keywords|topic|footer|f|ccli|CCLI|restrictions)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/,
+              'meta-data-directives',
+            ],
+            ...(format === 'songbookpro' ? [[/\{c(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'normal-text-directive']] : []),
+            [/\{(comment|c|highlight|comment_italic|ci|comment_box|cb|image)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'formatting-directives'],
+            [/\{(chorus|start_of_chorus|soc|end_of_chorus|eoc)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'environment-directives-chorus'],
+            format === 'songbookpro'
+              ? [/\{(verse|start_of_verse|sov|end_of_verse|eov)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'environment-directives-verse']
+              : [/\{(start_of_verse|sov|end_of_verse|eov)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'environment-directives-verse'],
+            format === 'songbookpro' ? [/\{(bridge)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'environment-directives-bridge'] : [/\{(start_of_bridge|sob|end_of_bridge|eob)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'environment-directives-bridge'],
+            [/\{(start_of_tab|sot|end_of_tab|eot)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'environment-directives-tab'],
+            [/\{(grid|g|no_grid|ng|start_of_grid|sog|end_of_grid|eog)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'environment-directives-grid'],
+            [/\{(start_of_abc|end_of_abc|start_of_ly|end_of_ly|start_of_svg|end_of_svg|start_of_textblock|end_of_textblock)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'delegated-environment-directives'],
+            [/\{(define|chord|transpose)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'chordpro-function-directives'],
+            [
+              /\{(chordfont|cf|chordsize|cs|chordcolour|chorusfont|chorussize|choruscolour|footerfont|footersize|footercolour|gridfont|gridsize|gridcolour|tabfont|tabsize|tabcolour|labelfont|labelsize|labelcolour|tocfont|tocsize|toccolour|textfont|tf|textsize|ts|textcolour|titlefont|titlesize|titlecolour)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/,
+              'fonts-sizes-colours',
+            ],
+            [/\{(new_page|np|new_physical_page|npp|column_break|colb|pagetype|diagrams|titles|columns|col)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'output-related-directives'],
+            ...(format === 'songbookpro' ? [[/\{(textcolor|textfill)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'songbookpro-colour-directives']] : []),
+            [/\{(x_[\w-]+)(?::[^{}]*|\s[^{}]*)?\}/, 'custom-directives'],
+            ...(format === 'songbookpro' ? [[/\([^()\n]*\)/, 'formatting-directives']] : []),
+            [/\[.*?\]/, 'chord-diagrams'],
+            [/\{[^{}]+\}/, 'unsupported-directives'],
+          ],
+        },
+      });
+    }
 
     // Define a new theme that contains only rules that match this language
     monaco.editor.defineTheme('chordpro-theme', {
@@ -123,7 +143,9 @@ export class EditorService {
       },
       inherit: true,
       rules: [
+        { foreground: 'D16969', token: 'preamble-directives' },
         { foreground: 'D16969', token: 'meta-data-directives' },
+        { foreground: 'FFFFFF', token: 'normal-text-directive' },
         {
           fontStyle: 'italic',
           foreground: '808080',
@@ -139,33 +161,100 @@ export class EditorService {
           foreground: 'FFFFFF',
           token: 'environment-directives-bridge',
         },
-        { foreground: 'FFFFFF', token: 'environment-directives-part' },
+        { foreground: 'FFFFFF', token: 'environment-directives-grid' },
+        { foreground: 'FFFFFF', token: 'delegated-environment-directives' },
+        { foreground: 'FFFFFF', token: 'chordpro-function-directives' },
         { foreground: 'B5CEA8', token: 'chord-diagrams' },
-        // { token: "chord-diagrams-chords", foreground: "D16969" },
-        { foreground: 'FFFFFF', token: 'chord-diagrams-define' },
         { foreground: '808080', token: 'fonts-sizes-colours' },
         { foreground: '808080', token: 'output-related-directives' },
+        { foreground: 'DCDCAA', token: 'songbookpro-colour-directives' },
+        { foreground: 'DCDCAA', token: 'custom-directives' },
+        { fontStyle: 'underline', foreground: 'F44747', token: 'unsupported-directives' },
       ],
     });
 
-    // Register a completion item provider for the new language
-    monaco.languages.registerCompletionItemProvider('chordpro', {
+    // Register completion providers for both format modes.
+    const completionItemProvider = {
       provideCompletionItems: (model: any, position: any) => {
         var word = model.getWordUntilPosition(position);
+
         var range = {
           endColumn: word.endColumn,
           endLineNumber: position.lineNumber,
           startColumn: word.startColumn,
           startLineNumber: position.lineNumber,
         };
+
+        const importOnlyDirectives = ['title', 't', 'subtitle', 'st', 'artist', 'composer', 'lyricist', 'copyright', 'footer', 'ccli', 'CCLI', 'key', 'time', 'tempo', 'duration', 'capo', 'meta', 'x_sbp_tags', 'x_spb_tag'];
+
         var suggestions = [
+          ...importOnlyDirectives.map((directive: string) => ({
+            documentation: 'SongbookPro import/export directive.',
+            insertText: `{${directive}: $0}`,
+            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            label: directive,
+            range: range,
+          })),
+          {
+            documentation: 'Insert a section heading.',
+            insertText: '{c: $0}',
+            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            label: 'c',
+            range: range,
+          },
+          {
+            documentation: 'Insert a section heading using the long directive name.',
+            insertText: '{comment: $0}',
+            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            label: 'comment',
+            range: range,
+          },
+          {
+            documentation: 'Use the most recently defined chorus.',
+            insertText: '{chorus}',
+            kind: monaco.languages.CompletionItemKind.Text,
+            label: 'chorus',
+            range: range,
+          },
+          {
+            documentation: 'Insert a verse directive.',
+            insertText: '{verse}',
+            kind: monaco.languages.CompletionItemKind.Text,
+            label: 'verse',
+            range: range,
+          },
+          {
+            documentation: 'Insert a bridge directive.',
+            insertText: '{bridge}',
+            kind: monaco.languages.CompletionItemKind.Text,
+            label: 'bridge',
+            range: range,
+          },
+          ...['textcolor', 'textcolour', 'textfill'].map((directive: string) => ({
+            documentation: 'Set the text or highlight colour.',
+            insertText: `{${directive}: $0}`,
+            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
+            kind: monaco.languages.CompletionItemKind.Snippet,
+            label: directive,
+            range: range,
+          })),
+          {
+            documentation: 'Reset the text colour.',
+            insertText: '{textcolor}',
+            kind: monaco.languages.CompletionItemKind.Text,
+            label: 'textcolor_reset',
+            range: range,
+          },
           // Chorus
           {
             documentation: 'Chorus snipped.',
             insertText: ['{soc: Chorus}', '$0', '{eoc}'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
             kind: monaco.languages.CompletionItemKind.Snippet,
-            label: 'chorus',
+            label: 'chorus_section',
             range: range,
           },
           {
@@ -205,7 +294,7 @@ export class EditorService {
             insertText: ['{sov: Verse $0}', '', '{eov}'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
             kind: monaco.languages.CompletionItemKind.Snippet,
-            label: 'verse',
+            label: 'verse_section',
             range: range,
           },
           {
@@ -279,83 +368,12 @@ export class EditorService {
             range: range,
           },
 
-          // Bridge
           {
-            documentation: 'Bridge snipped.',
-            insertText: ['{sob: Bridge}', '$0', '{eob}'].join('\n'),
+            documentation: 'Insert a bridge section.',
+            insertText: ['{bridge}', '$0'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
             kind: monaco.languages.CompletionItemKind.Snippet,
-            label: 'bridge',
-            range: range,
-          },
-          {
-            documentation: 'Start of bridge.',
-            insertText: ['{sob: Bridge}', '$0'].join('\n'),
-            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            kind: monaco.languages.CompletionItemKind.Snippet,
-            label: 'sob',
-            range: range,
-          },
-          {
-            documentation: 'End of bridge.',
-            insertText: ['{eob}'].join('\n'),
-            kind: monaco.languages.CompletionItemKind.Text,
-            label: 'eob',
-            range: range,
-          },
-          {
-            documentation: 'Start of bridge.',
-            insertText: ['{start_of_bridge: Bridge}', '$0'].join('\n'),
-            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            kind: monaco.languages.CompletionItemKind.Snippet,
-            label: 'start_of_bridge',
-            range: range,
-          },
-          {
-            documentation: 'End of bridge.',
-            insertText: ['{end_of_bridge}'].join('\n'),
-            kind: monaco.languages.CompletionItemKind.Text,
-            label: 'end_of_bridge',
-            range: range,
-          },
-
-          // Part
-          {
-            documentation: 'Part snipped.',
-            insertText: ['{sop: $0}', '', '{eop}'].join('\n'),
-            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            kind: monaco.languages.CompletionItemKind.Snippet,
-            label: 'part',
-            range: range,
-          },
-          {
-            documentation: 'Start of part.',
-            insertText: ['{sop: $0}'].join('\n'),
-            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            kind: monaco.languages.CompletionItemKind.Snippet,
-            label: 'sop',
-            range: range,
-          },
-          {
-            documentation: 'End of part.',
-            insertText: ['{eop}'].join('\n'),
-            kind: monaco.languages.CompletionItemKind.Text,
-            label: 'eop',
-            range: range,
-          },
-          {
-            documentation: 'Start of part.',
-            insertText: ['{start_of_part: $0}'].join('\n'),
-            insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
-            kind: monaco.languages.CompletionItemKind.Snippet,
-            label: 'start_of_part',
-            range: range,
-          },
-          {
-            documentation: 'End of part.',
-            insertText: ['{end_of_part}'].join('\n'),
-            kind: monaco.languages.CompletionItemKind.Text,
-            label: 'end_of_part',
+            label: 'bridge_section',
             range: range,
           },
 
@@ -410,7 +428,7 @@ export class EditorService {
           // Custom sections
           {
             documentation: 'Insert pre-chorus section.',
-            insertText: ['{sop: Pre-Chorus}', '$0', '{eop}'].join('\n'),
+            insertText: ['{c: Pre-Chorus}', '$0'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
             kind: monaco.languages.CompletionItemKind.Snippet,
             label: 'pre_chorus',
@@ -418,7 +436,7 @@ export class EditorService {
           },
           {
             documentation: 'Insert post-chorus section.',
-            insertText: ['{sop: Post-Chorus}', '$0', '{eop}'].join('\n'),
+            insertText: ['{c: Post-Chorus}', '$0'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
             kind: monaco.languages.CompletionItemKind.Snippet,
             label: 'post_chorus',
@@ -426,7 +444,7 @@ export class EditorService {
           },
           {
             documentation: 'Insert intro section.',
-            insertText: ['{sop: Intro}', '$0', '{eop}'].join('\n'),
+            insertText: ['{c: Intro}', '$0'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
             kind: monaco.languages.CompletionItemKind.Snippet,
             label: 'intro',
@@ -434,7 +452,7 @@ export class EditorService {
           },
           {
             documentation: 'Insert outro section.',
-            insertText: ['{sop: Outro}', '$0', '{eop}'].join('\n'),
+            insertText: ['{c: Outro}', '$0'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
             kind: monaco.languages.CompletionItemKind.Snippet,
             label: 'outro',
@@ -442,7 +460,7 @@ export class EditorService {
           },
           {
             documentation: 'Insert instrumental section.',
-            insertText: ['{sop: Instrumental}', '$0', '{eop}'].join('\n'),
+            insertText: ['{c: Instrumental}', '$0'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
             kind: monaco.languages.CompletionItemKind.Snippet,
             label: 'instrumental',
@@ -450,7 +468,7 @@ export class EditorService {
           },
           {
             documentation: 'Insert solo section.',
-            insertText: ['{sop: Solo}', '$0', '{eop}'].join('\n'),
+            insertText: ['{c: Solo}', '$0'].join('\n'),
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
             kind: monaco.languages.CompletionItemKind.Snippet,
             label: 'solo',
@@ -461,13 +479,54 @@ export class EditorService {
             insertText: '{c: $0}',
             insertTextRules: monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet,
             kind: monaco.languages.CompletionItemKind.Snippet,
-            label: 'comment',
+            label: 'comment_heading',
             range: range,
           },
         ];
-        return { suggestions: suggestions };
+        const format = this.formatSettingsService.format;
+        const filteredSuggestions = suggestions
+          .filter((suggestion: any) => {
+            if (format === 'songbookpro') {
+              return !['start_of_chorus', 'end_of_chorus', 'start_of_verse', 'end_of_verse', 'start_of_tab', 'end_of_tab'].includes(suggestion.label);
+            }
+
+            return !['x_sbp_tags', 'x_spb_tag', 'textcolor', 'textfill', 'textcolor_reset'].includes(suggestion.label);
+          })
+          .map((suggestion: any) => {
+            if (typeof suggestion.insertText !== 'string') {
+              return suggestion;
+            }
+
+            if (format === 'chordpro' && suggestion.label === 'bridge_section') {
+              return { ...suggestion, insertText: '{sob: Bridge}\n$0\n{eob}' };
+            }
+
+            if (format === 'chordpro' && ['pre_chorus', 'post_chorus', 'intro', 'outro', 'instrumental', 'solo'].includes(suggestion.label)) {
+              return {
+                ...suggestion,
+                insertText: suggestion.insertText.replace(/\{c: (.*?)\}/, '{sop: $1}').replace('$0', '$0\n{eop}'),
+              };
+            }
+
+            if (format === 'songbookpro') {
+              if (suggestion.label === 'bridge_section') {
+                return { ...suggestion, insertText: '{c: Bridge}\n$0' };
+              }
+
+              if (suggestion.label === 'comment_heading') {
+                return { ...suggestion, insertText: '($0)' };
+              }
+            }
+
+            return suggestion;
+          });
+
+        return { suggestions: filteredSuggestions };
       },
-    });
+    };
+
+    monaco.languages.registerCompletionItemProvider('chordpro', completionItemProvider);
+    monaco.languages.registerCompletionItemProvider('songbookpro', completionItemProvider);
 
     // Update editor options
     editor.updateOptions({
@@ -493,7 +552,10 @@ export class EditorService {
 
     const model = editor.getModel();
 
-    monaco.editor.setModelLanguage(model, 'chordpro');
+    this.formatSubscription?.unsubscribe();
+    this.formatSubscription = this.formatSettingsService.format$.subscribe((format: ChordProFormat) => {
+      monaco.editor.setModelLanguage(model, format);
+    });
 
     model.onDidChangeContent(this.onValueChange);
 

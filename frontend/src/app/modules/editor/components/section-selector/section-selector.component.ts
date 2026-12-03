@@ -3,6 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatGridListModule } from '@angular/material/grid-list';
 
+import { ChordProFormatService } from '../../../../core/services/chordpro-format.service';
 import { EditorService } from '../../services/editor.service';
 
 export enum SectionType {
@@ -23,6 +24,30 @@ export enum SectionType {
   Verse_5 = 'Verse 5',
 }
 
+type SectionSnippet = {
+  footer?: string;
+  header: string;
+  selectedTextIsHeader?: boolean;
+};
+
+const sectionSnippets: Record<SectionType, SectionSnippet> = {
+  [SectionType.Bridge]: { footer: '{eob}', header: '{sob: Bridge}' },
+  [SectionType.Chorus]: { footer: '{eoc}', header: '{soc: Chorus}' },
+  [SectionType.Comment]: { footer: '}', header: '{c: ', selectedTextIsHeader: true },
+  [SectionType.Instrumental]: { footer: '{eop}', header: '{sop: Instrumental}' },
+  [SectionType.Intro]: { footer: '{eop}', header: '{sop: Intro}' },
+  [SectionType.Outro]: { footer: '{eop}', header: '{sop: Outro}' },
+  [SectionType.Post_Chorus]: { footer: '{eop}', header: '{sop: Post-Chorus}' },
+  [SectionType.Pre_Chorus]: { footer: '{eop}', header: '{sop: Pre-Chorus}' },
+  [SectionType.Solo]: { footer: '{eop}', header: '{sop: Solo}' },
+  [SectionType.Tab]: { footer: '{eot}', header: '{sot}' },
+  [SectionType.Verse_1]: { footer: '{eov}', header: '{sov: Verse 1}' },
+  [SectionType.Verse_2]: { footer: '{eov}', header: '{sov: Verse 2}' },
+  [SectionType.Verse_3]: { footer: '{eov}', header: '{sov: Verse 3}' },
+  [SectionType.Verse_4]: { footer: '{eov}', header: '{sov: Verse 4}' },
+  [SectionType.Verse_5]: { footer: '{eov}', header: '{sov: Verse 5}' },
+};
+
 @Component({
   imports: [MatGridListModule, MatDividerModule, MatButtonModule],
   selector: 'app-section-selector',
@@ -31,6 +56,7 @@ export enum SectionType {
 })
 export class SectionSelectorComponent {
   private readonly editorService: EditorService = inject(EditorService);
+  private readonly formatSettingsService: ChordProFormatService = inject(ChordProFormatService);
 
   protected sections: SectionType[] = [
     SectionType.Intro,
@@ -50,89 +76,51 @@ export class SectionSelectorComponent {
     SectionType.Tab,
   ];
 
-  insertSection(section: string) {
-    const selectedText = this.editorService.monacoEditor.getModel().getValueInRange(this.editorService.monacoEditor.getSelection());
+  insertSection(section: SectionType): void {
+    const editor = this.editorService.monacoEditor;
+    const selection = editor.getSelection();
+    const selectedText = editor.getModel().getValueInRange(selection);
+    const snippet = this.getSectionSnippet(section);
+    const text = snippet.selectedTextIsHeader ? `${snippet.header}${selectedText}${snippet.footer ?? ''}` : `${snippet.header}\n${selectedText}${snippet.footer ? `\n${snippet.footer}` : ''}`;
 
-    let snippet = '';
+    editor.executeEdits('insert-section', [
+      {
+        forceMoveMarkers: true,
+        range: selection,
+        text,
+      },
+    ]);
 
-    switch (section) {
-      case SectionType.Intro:
-        snippet = 'intro';
-        break;
-
-      case SectionType.Pre_Chorus:
-        snippet = 'pre_chorus';
-        break;
-
-      case SectionType.Chorus:
-        snippet = 'chorus';
-        break;
-
-      case SectionType.Post_Chorus:
-        snippet = 'post_chorus';
-        break;
-
-      case SectionType.Verse_1:
-        snippet = 'verse_1';
-        break;
-
-      case SectionType.Verse_2:
-        snippet = 'verse_2';
-        break;
-
-      case SectionType.Verse_3:
-        snippet = 'verse_3';
-        break;
-
-      case SectionType.Verse_4:
-        snippet = 'verse_4';
-        break;
-
-      case SectionType.Verse_5:
-        snippet = 'verse_5';
-        break;
-
-      case SectionType.Bridge:
-        snippet = 'bridge';
-        break;
-
-      case SectionType.Instrumental:
-        snippet = 'instrumental';
-        break;
-
-      case SectionType.Solo:
-        snippet = 'solo';
-        break;
-
-      case SectionType.Outro:
-        snippet = 'outro';
-        break;
-
-      case SectionType.Comment:
-        snippet = 'comment';
-        break;
-
-      case SectionType.Tab:
-        snippet = 'tab';
-        break;
-
-      default:
-        break;
+    if (section === SectionType.Comment && !selectedText && this.formatSettingsService.format === 'songbookpro') {
+      editor.setPosition({
+        column: selection.startColumn + 1,
+        lineNumber: selection.startLineNumber,
+      });
     }
 
-    this.editorService.monacoEditor.trigger('keyboard', 'editor.action.triggerSuggest', {});
-    this.editorService.monacoEditor.trigger('keyboard', 'type', { text: snippet });
+    editor.focus();
+  }
 
-    setTimeout(() => {
-      this.editorService.monacoEditor.trigger('editor', 'acceptSelectedSuggestion', {});
-      this.editorService.monacoEditor.executeEdits('insert-preselected-text', [
-        {
-          forceMoveMarkers: true,
-          range: this.editorService.monacoEditor.getSelection(),
-          text: selectedText,
-        },
-      ]);
-      this.editorService.monacoEditor.focus();
-    }, 100);
+  private getSectionSnippet(section: SectionType): SectionSnippet {
+    const snippet = sectionSnippets[section];
+
+    if (this.formatSettingsService.format !== 'songbookpro') {
+      return snippet;
+    }
+
+    if (section === SectionType.Bridge) {
+      return { header: '{c: Bridge}' };
+    }
+
+    if (section === SectionType.Comment) {
+      return { footer: ')', header: '(', selectedTextIsHeader: true };
+    }
+
+    const partLabel = snippet.header.match(/^\{sop: (.*?)\}$/)?.[1];
+    if (partLabel) {
+      return { header: `{c: ${partLabel}}` };
+    }
+
+    return snippet;
   }
 }

@@ -15,7 +15,7 @@ from spotipy.oauth2 import SpotifyOauthError
 from app.core.exceptions import BadRequestException, InternalServerErrorException
 from app.schemas.track import TrackSchema, SearchTrackSchema
 from app.utils.duration import get_duration_in_minutes_and_seconds
-from app.utils.lyrics import adapt_lyrics_to_chordpro
+from app.utils.lyrics import ChordProFormat, adapt_lyrics_to_chordpro
 
 T = TypeVar("T")
 
@@ -70,7 +70,15 @@ def determine_language(lyrics: str | None) -> str:
 
 
 def get_track_chordpro_template(
-    title: str | None = None, artists: list[str] | None = None, album_name: str | None = None, time_signature: str | None = None, duration: str | None = None, lyrics: str | None = None, key: str | None = None, tempo: float | None = None
+    title: str | None = None,
+    artists: list[str] | None = None,
+    album_name: str | None = None,
+    time_signature: str | None = None,
+    duration: str | None = None,
+    lyrics: str | None = None,
+    key: str | None = None,
+    tempo: float | None = None,
+    format: ChordProFormat = "songbookpro",
 ) -> str:
 
     language: str = determine_language(lyrics)
@@ -86,13 +94,13 @@ def get_track_chordpro_template(
         f"{{midi: PC0.0:0}}",
         f"{{keywords: {language}}}",
         "",
-        adapt_lyrics_to_chordpro(lyrics) if lyrics else None,
+        adapt_lyrics_to_chordpro(lyrics, format) if lyrics else None,
     )
 
     return "\n".join([x for x in fields if x is not None])
 
 
-def get_track(genius: Genius, sonovault: SonoVault, spotify: Spotify, id: str) -> TrackSchema:
+def get_track(genius: Genius, sonovault: SonoVault, spotify: Spotify, id: str, format: ChordProFormat = "songbookpro") -> TrackSchema:
     """Get track data by track ID"""
 
     track_result: dict = cast(dict, _spotify_request(lambda: spotify.track(track_id=id)))
@@ -136,7 +144,7 @@ def get_track(genius: Genius, sonovault: SonoVault, spotify: Spotify, id: str) -
     time_signature: str = "4/4"
     title: str = track_result["name"]
 
-    chordpro_body: str = get_track_chordpro_template(title, artists, album_name, time_signature, duration, lyrics, key, tempo)
+    chordpro_body: str = get_track_chordpro_template(title, artists, album_name, time_signature, duration, lyrics, key, tempo, format)
 
     return TrackSchema(
         album_cover_url=track_result["album"]["images"][0]["url"],

@@ -1,15 +1,15 @@
 from re import match, Match, search
+from typing import Literal
+
+ChordProFormat = Literal["chordpro", "songbookpro"]
 
 
-def adapt_lyrics_to_chordpro(lyrics: str) -> str:
-
+def adapt_lyrics_to_chordpro(lyrics: str, format: ChordProFormat = "songbookpro") -> str:
     lyric_lines: list[str] = lyrics.split("\n")
     adapted_lyrics: list[str] = []
-
     close_tag: str | None = None
 
     for line in lyric_lines:
-
         line = line.replace("’", "'")
 
         if not line:
@@ -24,49 +24,64 @@ def adapt_lyrics_to_chordpro(lyrics: str) -> str:
 
         section_match: Match[str] | None = match(r"\[(.*?)\]", line)
 
-        if not section_match:
-            adapted_lyrics.append(line)
+        if section_match:
+            if close_tag:
+                adapted_lyrics.append(close_tag)
+                close_tag = None
+
+            section_name: str = section_match.group(1).strip()
+            match_to_lower: str = section_name.lower()
+
+            if "verse" in match_to_lower or "strophe" in match_to_lower:
+                verse_number: Match[str] | None = search(r"\d+", match_to_lower)
+                verse_label: str = f"Verse {verse_number.group(0)}" if verse_number else "Verse"
+                if format == "songbookpro":
+                    adapted_lyrics.append(f"{{sov: {verse_label}}}")
+                    close_tag = "{eov}"
+                else:
+                    adapted_lyrics.append(f"{{start_of_verse: {verse_label}}}")
+                    close_tag = "{end_of_verse}"
+
+            elif any(entry in match_to_lower for entry in ["chorus", "refrain", "hook"]):
+                if format == "songbookpro":
+                    adapted_lyrics.append("{soc: Chorus}")
+                    close_tag = "{eoc}"
+                else:
+                    adapted_lyrics.append("{start_of_chorus: Chorus}")
+                    close_tag = "{end_of_chorus}"
+
+            elif any(entry in match_to_lower for entry in ["bridge", "breakdown"]):
+                if format == "songbookpro":
+                    adapted_lyrics.append("{c: Bridge}")
+                else:
+                    adapted_lyrics.append("{start_of_bridge: Bridge}")
+                    close_tag = "{end_of_bridge}"
+
+            else:
+                if "intro" in match_to_lower:
+                    section_label: str = "Intro"
+                elif "pre-chorus" in match_to_lower:
+                    section_label = "Pre-Chorus"
+                elif "post-chorus" in match_to_lower:
+                    section_label = "Post-Chorus"
+                elif any(entry in match_to_lower for entry in ["interlude", "segue", "skit"]):
+                    section_label = "Interlude"
+                elif any(entry in match_to_lower for entry in ["solo", "instrumental"]):
+                    section_label = "Instrumental"
+                elif "outro" in match_to_lower:
+                    section_label = "Outro"
+                else:
+                    section_label = section_name
+
+                if format == "songbookpro":
+                    adapted_lyrics.append(f"{{c: {section_label}}}")
+                else:
+                    adapted_lyrics.append(f"{{start_of_part: {section_label}}}")
+                    close_tag = "{end_of_part}"
+
             continue
 
-        match_to_lower: str = section_match.group(1).lower()
-
-        if "intro" in match_to_lower:
-            adapted_lyrics.append("{sop: Intro}")
-            close_tag = f"{{eop}}"
-
-        elif [entry for entry in ["verse", "strophe"] if (entry in match_to_lower)]:
-            verse_number: Match[str] | None = search(r"\d+", match_to_lower)
-
-            adapted_lyrics.append(f"{{sov: Verse {verse_number.group(0) if verse_number else ""}}}")
-            close_tag = f"{{eov}}"
-
-        elif [entry for entry in ["chorus", "refrain", "hook"] if (entry in match_to_lower)]:
-            adapted_lyrics.append(f"{{soc: Chorus}}")
-            close_tag = f"{{eoc}}"
-
-        elif [entry for entry in ["bridge", "breakdown"] if (entry in match_to_lower)]:
-            adapted_lyrics.append(f"{{sob: Bridge}}")
-            close_tag = f"{{eob}}"
-
-        elif "pre-chorus" in match_to_lower:
-            adapted_lyrics.append(f"{{sop: Pre-Chorus}}")
-            close_tag = f"{{eop}}"
-
-        elif "post-chorus" in match_to_lower:
-            adapted_lyrics.append(f"{{sop: Post-Chorus}}")
-            close_tag = f"{{eop}}"
-
-        elif [entry for entry in ["interlude", "segue", "skit"] if (entry in match_to_lower)]:
-            adapted_lyrics.append(f"{{sop: Interlude}}")
-            close_tag = f"{{eop}}"
-
-        elif [entry for entry in ["solo", "instrumental"] if (entry in match_to_lower)]:
-            adapted_lyrics.append(f"{{sop: Instrumental}}")
-            close_tag = f"{{eop}}"
-
-        elif "outro" in match_to_lower:
-            adapted_lyrics.append(f"{{sop: Outro}}")
-            close_tag = f"{{eop}}"
+        adapted_lyrics.append(line)
 
     if close_tag:
         adapted_lyrics.append(close_tag)

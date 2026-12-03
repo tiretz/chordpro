@@ -5,6 +5,7 @@ import { Observable } from 'rxjs';
 import { IChords } from '../models/chords.interface';
 import { ISearchTrack } from '../models/search-track.interface';
 import { ITrack } from '../models/track.interface';
+import { ChordProFormat } from './chordpro-format.service';
 
 @Injectable({
   providedIn: 'root',
@@ -16,12 +17,12 @@ export class ApiService {
     return this.http.get<ISearchTrack[]>('track/search', { params: { query } });
   }
 
-  public getTrack(trackId: string): Observable<ITrack> {
-    return this.http.get<ITrack>(`track/${trackId}`);
+  public getTrack(trackId: string, format: ChordProFormat = 'songbookpro'): Observable<ITrack> {
+    return this.http.get<ITrack>(`track/${trackId}`, { params: { format } });
   }
 
-  public getTrackTemplate(): Observable<string> {
-    return this.http.get<string>('track/template');
+  public getTrackTemplate(format: ChordProFormat = 'songbookpro'): Observable<string> {
+    return this.http.get<string>('track/template', { params: { format } });
   }
 
   public getChords(key: string): Observable<IChords> {

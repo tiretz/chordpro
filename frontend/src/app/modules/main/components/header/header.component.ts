@@ -1,5 +1,6 @@
 import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
@@ -10,6 +11,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { ITrack } from '../../../../core/models/track.interface';
 import { ApiService } from '../../../../core/services/api.service';
+import { ChordProFormat, ChordProFormatService } from '../../../../core/services/chordpro-format.service';
 import { LoadingOverlayService } from '../../../../shared/components/loading-overlay/loading-overlay.service';
 import { ChordsOverTextImportDialogComponent } from '../../../editor/components/chords-over-text-import-dialog/chords-over-text-import-dialog.component';
 import { NewDialogComponent } from '../../../editor/components/new-dialog/new-dialog.component';
@@ -18,7 +20,7 @@ import { ChordSheetService } from '../../../editor/services/chord-sheet.service'
 import { EditorService } from '../../../editor/services/editor.service';
 
 @Component({
-  imports: [MatToolbarModule, MatButtonModule, MatMenuModule, MatIconModule, MatTooltipModule],
+  imports: [MatToolbarModule, MatButtonModule, MatButtonToggleModule, MatMenuModule, MatIconModule, MatTooltipModule],
   selector: 'app-header',
   styleUrl: './header.component.scss',
   templateUrl: './header.component.html',
@@ -28,7 +30,14 @@ export class HeaderComponent {
   private readonly dialog: MatDialog = inject(MatDialog);
   private readonly editorService: EditorService = inject(EditorService);
   private readonly apiService: ApiService = inject(ApiService);
+  protected readonly formatSettingsService: ChordProFormatService = inject(ChordProFormatService);
   private readonly loadingOverlayService: LoadingOverlayService = inject(LoadingOverlayService);
+
+  protected onFormatChange(format: string): void {
+    if (format === 'chordpro' || format === 'songbookpro') {
+      this.formatSettingsService.setFormat(format as ChordProFormat);
+    }
+  }
 
   private async cancelOverrideEditorValue(): Promise<boolean> {
     if (this.editorService.monacoEditor.getValue()) {
@@ -81,9 +90,9 @@ export class HeaderComponent {
         return;
       }
 
-      const formattedTrack: string | undefined = this.chordSheetService.chordProFormatter?.format(song);
+      const formattedTrack: string | undefined = this.chordSheetService.format(song, this.formatSettingsService.format);
 
-      this.apiService.getTrackTemplate().subscribe({
+      this.apiService.getTrackTemplate(this.formatSettingsService.format).subscribe({
         next: (trackTemplate: string) => {
           this.editorService.monacoEditor.setValue(trackTemplate + '\n' + formattedTrack);
 
@@ -102,7 +111,7 @@ export class HeaderComponent {
 
     this.loadingOverlayService.show('Getting empty track template ...');
 
-    this.apiService.getTrackTemplate().subscribe({
+    this.apiService.getTrackTemplate(this.formatSettingsService.format).subscribe({
       next: (emptyTrackTemplate: string) => {
         this.editorService.monacoEditor.setValue(emptyTrackTemplate);
 
@@ -132,7 +141,7 @@ export class HeaderComponent {
 
       this.loadingOverlayService.show('Getting track template ...');
 
-      this.apiService.getTrack(trackId).subscribe({
+      this.apiService.getTrack(trackId, this.formatSettingsService.format).subscribe({
         next: (track: ITrack) => {
           const trackTemplate: string = track.chordproBody;
 
