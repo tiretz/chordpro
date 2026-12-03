@@ -47,6 +47,26 @@ class AdaptLyricsToChordProTests(unittest.TestCase):
             "{start_of_verse: Verse 1}\nVerse lyrics\n{end_of_verse}\n{start_of_chorus: Chorus}\nChorus lyrics\n{end_of_chorus}",
         )
 
+    def test_removes_genius_songtext_preamble_and_recommendations(self) -> None:
+        lyrics = """[Songtext zu \"Titel\"]
+[Strophe 1]
+Verse text
+[Pre-Refrain]
+Build text
+[Refrain]
+Chorus text You might also like
+Suggested song
+Suggested artist
+[Post-Refrain]
+Reprise text"""
+
+        chordpro = adapt_lyrics_to_chordpro(lyrics)
+
+        self.assertEqual(
+            chordpro,
+            "{sov: Verse 1}\nVerse text\n{eov}\n{c: Pre-Chorus}\nBuild text\n{soc: Chorus}\nChorus text\n{eoc}\n{c: Post-Chorus}\nReprise text",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
