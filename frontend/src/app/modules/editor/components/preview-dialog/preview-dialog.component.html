@@ -1,4 +1,32 @@
-<h2 mat-dialog-title>{{ trackTitle }} - {{ trackArtists }}</h2>
+<h2 mat-dialog-title class="preview-title">
+  <span class="preview-track-heading">{{ trackTitle }} - {{ trackArtists }}</span>
+  <div class="preview-controls">
+    <mat-form-field appearance="outline" class="preview-key-field" subscriptSizing="dynamic">
+      <mat-label>Key</mat-label>
+      <mat-select [value]="selectedKey" (selectionChange)="onKeyChange($event.value)">
+        <mat-select-trigger>{{ selectedKey }}</mat-select-trigger>
+        @for (key of availableKeys; track key) {
+          <mat-option [value]="key">
+            <span [class.original-key]="key === originalKey">{{ key }}</span>
+            @if (key === originalKey) {
+              <span class="original-key-marker">Original</span>
+            }
+          </mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="preview-capo-field" subscriptSizing="dynamic">
+      <mat-label>Capo</mat-label>
+      <button mat-icon-button matPrefix type="button" aria-label="Decrease capo fret" [disabled]="capo <= 0" (click)="adjustCapo(-1)">
+        <mat-icon>remove</mat-icon>
+      </button>
+      <input matInput type="number" min="0" max="12" step="1" [value]="capo" (change)="onCapoInput($event)" />
+      <button mat-icon-button matSuffix type="button" aria-label="Increase capo fret" [disabled]="capo >= 12" (click)="adjustCapo(1)">
+        <mat-icon>add</mat-icon>
+      </button>
+    </mat-form-field>
+  </div>
+</h2>
 <mat-divider></mat-divider>
 <mat-dialog-content #previewViewport class="mat-typography">
   <div class="preview-columns" [class.chordpro]="format === 'chordpro'" [class.songbookpro]="format === 'songbookpro'" [style.column-count]="columnCount" [innerHTML]="htmlPreview"></div>

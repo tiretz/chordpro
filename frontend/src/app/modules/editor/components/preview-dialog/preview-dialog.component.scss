@@ -2,6 +2,55 @@
   font-family: "Lucida Console", "Courier New", monospace;
 }
 
+.preview-title {
+  align-items: center;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.preview-track-heading {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.preview-controls {
+  align-items: center;
+  display: flex;
+  flex: 0 0 auto;
+  gap: 0.75rem;
+}
+
+.preview-key-field {
+  width: 120px;
+}
+
+.preview-capo-field {
+  width: 132px;
+}
+
+.original-key {
+  color: #d16969;
+  font-weight: 700;
+}
+
+.original-key-marker {
+  color: #d16969;
+  font-size: 0.75em;
+  margin-left: 0.5rem;
+}
+
+::ng-deep .preview-capo-field input {
+  text-align: center;
+}
+
+::ng-deep .preview-capo-field input::-webkit-inner-spin-button,
+::ng-deep .preview-capo-field input::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
 ::ng-deep h1 {
   display: none;
 }
@@ -67,4 +116,16 @@
   break-inside: avoid-column;
   margin-bottom: 1em;
   white-space: pre;
+}
+
+@media (max-width: 760px) {
+  .preview-title {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .preview-controls {
+    flex-wrap: wrap;
+    width: 100%;
+  }
 }
