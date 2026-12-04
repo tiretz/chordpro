@@ -1,3 +1,5 @@
+import type * as Monaco from 'monaco-editor';
+
 import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
@@ -17,11 +19,7 @@ export enum SectionType {
   Pre_Chorus = 'Pre-Chorus',
   Solo = 'Solo',
   Tab = 'Tab',
-  Verse_1 = 'Verse 1',
-  Verse_2 = 'Verse 2',
-  Verse_3 = 'Verse 3',
-  Verse_4 = 'Verse 4',
-  Verse_5 = 'Verse 5',
+  Verse = 'Verse',
 }
 
 type SectionSnippet = {
@@ -41,11 +39,7 @@ const sectionSnippets: Record<SectionType, SectionSnippet> = {
   [SectionType.Pre_Chorus]: { footer: '{eop}', header: '{sop: Pre-Chorus}' },
   [SectionType.Solo]: { footer: '{eop}', header: '{sop: Solo}' },
   [SectionType.Tab]: { footer: '{eot}', header: '{sot}' },
-  [SectionType.Verse_1]: { footer: '{eov}', header: '{sov: Verse 1}' },
-  [SectionType.Verse_2]: { footer: '{eov}', header: '{sov: Verse 2}' },
-  [SectionType.Verse_3]: { footer: '{eov}', header: '{sov: Verse 3}' },
-  [SectionType.Verse_4]: { footer: '{eov}', header: '{sov: Verse 4}' },
-  [SectionType.Verse_5]: { footer: '{eov}', header: '{sov: Verse 5}' },
+  [SectionType.Verse]: { footer: '{eov}', header: '{sov: Verse 1}' },
 };
 
 @Component({
@@ -59,20 +53,16 @@ export class SectionSelectorComponent {
   private readonly formatSettingsService: ChordProFormatService = inject(ChordProFormatService);
 
   protected sections: SectionType[] = [
+    SectionType.Comment,
     SectionType.Intro,
-    SectionType.Verse_1,
-    SectionType.Chorus,
-    SectionType.Verse_2,
-    SectionType.Bridge,
-    SectionType.Verse_3,
-    SectionType.Pre_Chorus,
-    SectionType.Verse_4,
-    SectionType.Post_Chorus,
-    SectionType.Verse_5,
     SectionType.Instrumental,
+    SectionType.Chorus,
+    SectionType.Pre_Chorus,
+    SectionType.Verse,
+    SectionType.Post_Chorus,
+    SectionType.Bridge,
     SectionType.Solo,
     SectionType.Outro,
-    SectionType.Comment,
     SectionType.Tab,
   ];
 
@@ -86,16 +76,20 @@ export class SectionSelectorComponent {
     }
 
     const selectedText = model.getValueInRange(selection);
-    const snippet = this.getSectionSnippet(section);
+    const verseInsertion = section === SectionType.Verse ? this.getVerseInsertion(model, selection) : undefined;
+    const snippet = this.getSectionSnippet(section, verseInsertion?.number);
     const text = snippet.selectedTextIsHeader ? `${snippet.header}${selectedText}${snippet.footer ?? ''}` : `${snippet.header}\n${selectedText}${snippet.footer ? `\n${snippet.footer}` : ''}`;
 
-    editor.executeEdits('insert-section', [
+    const edits: Monaco.editor.IIdentifiedSingleEditOperation[] = [
       {
         forceMoveMarkers: true,
         range: selection,
         text,
       },
-    ]);
+      ...(verseInsertion?.edits ?? []),
+    ];
+
+    editor.executeEdits('insert-section', edits);
 
     if (section === SectionType.Comment && !selectedText && this.formatSettingsService.format === 'songbookpro') {
       editor.setPosition({
@@ -107,8 +101,63 @@ export class SectionSelectorComponent {
     editor.focus();
   }
 
-  private getSectionSnippet(section: SectionType): SectionSnippet {
+  private getVerseInsertion(model: Monaco.editor.ITextModel, selection: Monaco.Selection): { edits: Monaco.editor.IIdentifiedSingleEditOperation[]; number: number } {
+    const content: string = model.getValue();
+    const insertionOffset: number = model.getOffsetAt(selection.getStartPosition());
+    const selectionEndOffset: number = model.getOffsetAt(selection.getEndPosition());
+
+    const verseHeader: RegExp = /^[ \t]*\{(?:sov|start_of_verse|verse|c)(?:-[\w!]+)?[ \t]*:[ \t]*Verse[ \t]+(\d+)[ \t]*\}/gim;
+
+    const versesBelow: RegExpMatchArray[] = [];
+    let previousVerseNumber: number = 0;
+
+    for (const match of content.matchAll(verseHeader)) {
+      const matchOffset: number = match.index ?? 0;
+
+      if (matchOffset < insertionOffset) {
+        previousVerseNumber = Number(match[1]);
+      } else if (matchOffset >= selectionEndOffset) {
+        versesBelow.push(match);
+      }
+    }
+
+    const number: number = previousVerseNumber + 1;
+    let minimumFollowingNumber: number = number + 1;
+    const edits: Monaco.editor.IIdentifiedSingleEditOperation[] = [];
+
+    for (const match of versesBelow) {
+      const existingNumber: number = Number(match[1]);
+      const updatedNumber: number = Math.max(existingNumber, minimumFollowingNumber);
+
+      if (updatedNumber !== existingNumber) {
+        const numberOffset: number = (match.index ?? 0) + match[0].lastIndexOf(match[1]);
+        const start: Monaco.Position = model.getPositionAt(numberOffset);
+        const end: Monaco.Position = model.getPositionAt(numberOffset + match[1].length);
+
+        edits.push({
+          forceMoveMarkers: true,
+          range: {
+            endColumn: end.column,
+            endLineNumber: end.lineNumber,
+            startColumn: start.column,
+            startLineNumber: start.lineNumber,
+          },
+          text: String(updatedNumber),
+        });
+      }
+
+      minimumFollowingNumber = updatedNumber + 1;
+    }
+
+    return { edits, number };
+  }
+
+  private getSectionSnippet(section: SectionType, verseNumber = 1): SectionSnippet {
     const snippet = sectionSnippets[section];
+
+    if (section === SectionType.Verse) {
+      return { ...snippet, header: `{sov: Verse ${verseNumber}}` };
+    }
 
     if (this.formatSettingsService.format !== 'songbookpro') {
       return snippet;
