@@ -24,6 +24,7 @@ export class EditorComponent implements AfterViewInit, OnDestroy {
   private readonly dialog = inject(MatDialog);
   private readonly editorService = inject(EditorService);
   private readonly formatSettingsService = inject(ChordProFormatService);
+  protected readonly hasSection = this.editorService.hasSection;
 
   @ViewChild('editorContainer', { read: ElementRef })
   private editorContainer!: ElementRef<HTMLElement>;

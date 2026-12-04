@@ -10,6 +10,6 @@
     <app-monaco-editor></app-monaco-editor>
   </mat-sidenav-content>
 </mat-sidenav-container>
-<button class="preview-button" mat-mini-fab matTooltip="Show preview" (click)="showPreview()">
+<button class="preview-button" mat-mini-fab matTooltip="Show preview" [disabled]="!hasSection()" (click)="showPreview()">
   <mat-icon>preview</mat-icon>
 </button>

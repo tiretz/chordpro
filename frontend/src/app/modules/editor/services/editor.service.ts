@@ -1,6 +1,6 @@
 import type * as Monaco from 'monaco-editor';
 
-import { inject, Injectable } from '@angular/core';
+import { inject, Injectable, signal } from '@angular/core';
 import { BehaviorSubject, Observable, Subscription } from 'rxjs';
 
 import { IChords } from '../../../core/models/chords.interface';
@@ -8,6 +8,7 @@ import { ApiService } from '../../../core/services/api.service';
 import { ChordProFormat, ChordProFormatService } from '../../../core/services/chordpro-format.service';
 
 const monarchRule = (pattern: RegExp, token: string): Monaco.languages.IMonarchLanguageRule => [pattern, token];
+const sectionDirectivePattern: RegExp = /\{\s*(?:c|sov|start_of_verse|verse|soc|start_of_chorus|chorus|sob|start_of_bridge|bridge|sot|start_of_tab|tab|sog|start_of_grid|grid|sop|start_of_part|part)(?:-[\w!]+)?(?:\s*:[^{}]*)?\}/i;
 
 @Injectable({
   providedIn: 'root',
@@ -19,6 +20,7 @@ export class EditorService {
 
   public chords: BehaviorSubject<string[]> = new BehaviorSubject<string[]>([]);
   public chords$: Observable<string[]> = this.chords.asObservable();
+  public readonly hasSection = signal(false);
   private currentKeyAndChords: [string | undefined, string[] | undefined] = [undefined, undefined];
   private formatSubscription: Subscription | undefined;
   public monacoEditor!: Monaco.editor.IStandaloneCodeEditor;
@@ -564,6 +566,8 @@ export class EditorService {
     if (savedContent !== null) {
       editor.setValue(savedContent);
     }
+
+    this.hasSection.set(this.containsSection(editor.getValue()));
   }
 
   public insertChord(chord: string): void {
@@ -591,6 +595,7 @@ export class EditorService {
   private async onValueChange(): Promise<void> {
     const content = this.monacoEditor.getValue();
 
+    this.hasSection.set(this.containsSection(content));
     this.saveContent(content);
 
     if (!content) {
@@ -599,6 +604,10 @@ export class EditorService {
 
     this.checkKeyChange(content);
     this.updateChordSelector(content);
+  }
+
+  private containsSection(content: string): boolean {
+    return sectionDirectivePattern.test(content);
   }
 
   public reset(): void {
