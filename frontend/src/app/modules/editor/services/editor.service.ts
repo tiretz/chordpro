@@ -12,6 +12,7 @@ import { BpmService } from './bpm.service';
 export class EditorService {
   private readonly apiService: ApiService = inject(ApiService);
   private readonly bpmService: BpmService = inject(BpmService);
+  private readonly contentStorageKey = 'chordpro.editor.content';
   private readonly formatSettingsService: ChordProFormatService = inject(ChordProFormatService);
 
   public chords: BehaviorSubject<string[]> = new BehaviorSubject<string[]>([]);
@@ -560,6 +561,12 @@ export class EditorService {
     model.onDidChangeContent(this.onValueChange);
 
     this.monacoEditor = editor;
+
+    const savedContent = this.readSavedContent();
+
+    if (savedContent !== null) {
+      editor.setValue(savedContent);
+    }
   }
 
   public insertChord(chord: string): void {
@@ -581,6 +588,8 @@ export class EditorService {
   private async onValueChange(event: any): Promise<void> {
     const content = this.monacoEditor.getValue();
 
+    this.saveContent(content);
+
     if (!content) {
       return;
     }
@@ -590,9 +599,38 @@ export class EditorService {
   }
 
   public reset(): void {
+    this.clearSavedContent();
     this.monacoEditor.setValue('');
     this.bpmService.reset();
     this.chords.next([]);
+  }
+
+  private readSavedContent(): string | null {
+    try {
+      return localStorage.getItem(this.contentStorageKey);
+    } catch {
+      return null;
+    }
+  }
+
+  private saveContent(content: string): void {
+    try {
+      if (content) {
+        localStorage.setItem(this.contentStorageKey, content);
+      } else {
+        this.clearSavedContent();
+      }
+    } catch {
+      return;
+    }
+  }
+
+  private clearSavedContent(): void {
+    try {
+      localStorage.removeItem(this.contentStorageKey);
+    } catch {
+      return;
+    }
   }
 
   private updateChordSelector(content: string): void {
