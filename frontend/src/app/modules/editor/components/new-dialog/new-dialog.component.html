@@ -1,16 +1,13 @@
 <h2 mat-dialog-title>Insert new track template</h2>
 <mat-divider></mat-divider>
 <form [formGroup]="formGroup">
-  <mat-dialog-content
-    class="mat-typography track-search-content"
-    [class.track-search-content--has-results]="searchResults.length > 0"
-  >
+  <mat-dialog-content class="mat-typography track-search-content" [class.track-search-content--has-results]="searchResults.length > 0">
     <div class="track-search-layout">
       <div class="track-search-header">
         <div class="track-search-controls">
           <mat-form-field class="track-search-field">
             <mat-label>Search tracks</mat-label>
-            <input matInput formControlName="query" cdkFocusInitial placeholder="Track title, artist, or both" (keydown.enter)="searchTracks()" />
+            <input matInput formControlName="query" cdkFocusInitial autocomplete="off" placeholder="Track title, artist, or both" (keydown.enter)="searchTracks()" />
             <mat-hint>For a narrower search, try track:Title artist:Name.</mat-hint>
             @if (formGroup.get("query")?.value) {
               <button matSuffix mat-icon-button type="button" aria-label="Clear" (click)="formGroup.get('query')?.setValue('')">
