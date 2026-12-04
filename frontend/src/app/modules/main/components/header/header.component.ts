@@ -90,9 +90,9 @@ export class HeaderComponent {
         return;
       }
 
-      const formattedTrack: string | undefined = this.chordSheetService.format(song, this.formatSettingsService.format);
+      const formattedTrack: string | undefined = this.chordSheetService.format(song, this.formatSettingsService.format());
 
-      this.apiService.getTrackTemplate(this.formatSettingsService.format).subscribe({
+      this.apiService.getTrackTemplate(this.formatSettingsService.format()).subscribe({
         next: (trackTemplate: string) => {
           this.editorService.monacoEditor.setValue(trackTemplate + '\n' + formattedTrack);
 
@@ -111,7 +111,7 @@ export class HeaderComponent {
 
     this.loadingOverlayService.show('Getting empty track template ...');
 
-    this.apiService.getTrackTemplate(this.formatSettingsService.format).subscribe({
+    this.apiService.getTrackTemplate(this.formatSettingsService.format()).subscribe({
       next: (emptyTrackTemplate: string) => {
         this.editorService.monacoEditor.setValue(emptyTrackTemplate);
 
@@ -141,7 +141,7 @@ export class HeaderComponent {
 
       this.loadingOverlayService.show('Getting track template ...');
 
-      this.apiService.getTrack(trackId, this.formatSettingsService.format).subscribe({
+      this.apiService.getTrack(trackId, this.formatSettingsService.format()).subscribe({
         next: (track: ITrack) => {
           const trackTemplate: string = track.chordproBody;
 

@@ -1,7 +1,7 @@
 <small class="d-block text-white-50">Chords</small>
-@if (chords.length > 0) {
+@if (chords().length > 0) {
   <mat-grid-list class="mt-2" cols="2" rowHeight="37px" gutterSize="5px">
-    @for (chord of chords; track chord; let i = $index) {
+    @for (chord of chords(); track chord; let i = $index) {
       <mat-grid-tile>
         <button mat-flat-button (click)="insertChord(chord)">
           <div class="d-flex justify-content-between align-items-center">

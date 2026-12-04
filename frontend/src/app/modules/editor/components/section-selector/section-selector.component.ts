@@ -91,7 +91,7 @@ export class SectionSelectorComponent {
 
     editor.executeEdits('insert-section', edits);
 
-    if (section === SectionType.Comment && !selectedText && this.formatSettingsService.format === 'songbookpro') {
+    if (section === SectionType.Comment && !selectedText && this.formatSettingsService.format() === 'songbookpro') {
       editor.setPosition({
         column: selection.startColumn + 1,
         lineNumber: selection.startLineNumber,
@@ -159,7 +159,7 @@ export class SectionSelectorComponent {
       return { ...snippet, header: `{sov: Verse ${verseNumber}}` };
     }
 
-    if (this.formatSettingsService.format !== 'songbookpro') {
+    if (this.formatSettingsService.format() !== 'songbookpro') {
       return snippet;
     }
 

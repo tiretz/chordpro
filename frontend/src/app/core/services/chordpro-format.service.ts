@@ -1,5 +1,4 @@
-import { Injectable } from '@angular/core';
-import { BehaviorSubject, Observable } from 'rxjs';
+import { Injectable, signal } from '@angular/core';
 
 export type ChordProFormat = 'chordpro' | 'songbookpro';
 
@@ -8,16 +7,11 @@ export type ChordProFormat = 'chordpro' | 'songbookpro';
 })
 export class ChordProFormatService {
   private readonly storageKey = 'chordpro.format';
-  private readonly formatSubject = new BehaviorSubject<ChordProFormat>(this.loadFormat());
-
-  public readonly format$: Observable<ChordProFormat> = this.formatSubject.asObservable();
-
-  public get format(): ChordProFormat {
-    return this.formatSubject.value;
-  }
+  private readonly formatSignal = signal<ChordProFormat>(this.loadFormat());
+  public readonly format = this.formatSignal.asReadonly();
 
   public setFormat(format: ChordProFormat): void {
-    this.formatSubject.next(format);
+    this.formatSignal.set(format);
 
     try {
       globalThis.localStorage?.setItem(this.storageKey, format);

@@ -1,7 +1,6 @@
 import type * as Monaco from 'monaco-editor';
 
-import { inject, Injectable, signal } from '@angular/core';
-import { BehaviorSubject, Observable, Subscription } from 'rxjs';
+import { effect, EffectRef, inject, Injectable, Injector, signal } from '@angular/core';
 
 import { IChords } from '../../../core/models/chords.interface';
 import { ApiService } from '../../../core/services/api.service';
@@ -17,12 +16,12 @@ export class EditorService {
   private readonly apiService: ApiService = inject(ApiService);
   private readonly contentStorageKey = 'chordpro.editor.content';
   private readonly formatSettingsService: ChordProFormatService = inject(ChordProFormatService);
+  private readonly injector: Injector = inject(Injector);
 
-  public chords: BehaviorSubject<string[]> = new BehaviorSubject<string[]>([]);
-  public chords$: Observable<string[]> = this.chords.asObservable();
+  public readonly chords = signal<string[]>([]);
   public readonly hasSection = signal(false);
   private currentKeyAndChords: [string | undefined, string[] | undefined] = [undefined, undefined];
-  private formatSubscription: Subscription | undefined;
+  private formatEffect: EffectRef | undefined;
   public monacoEditor!: Monaco.editor.IStandaloneCodeEditor;
 
   constructor() {
@@ -480,7 +479,7 @@ export class EditorService {
             range: range,
           },
         ];
-        const format = this.formatSettingsService.format;
+        const format = this.formatSettingsService.format();
         const filteredSuggestions = suggestions
           .filter((suggestion) => {
             if (format === 'songbookpro') {
@@ -542,19 +541,17 @@ export class EditorService {
 
     for (const [index, digitKey] of digitKeys.entries()) {
       editor.addCommand(monaco.KeyMod.WinCtrl | digitKey, () => {
-        if (this.chords && this.chords.value.length > index) {
-          this.insertChord(this.chords.value[index]);
+        if (this.chords().length > index) {
+          this.insertChord(this.chords()[index]);
         }
       });
     }
 
     const model = editor.getModel();
 
-    this.formatSubscription?.unsubscribe();
+    this.formatEffect?.destroy();
     if (model) {
-      this.formatSubscription = this.formatSettingsService.format$.subscribe((format: ChordProFormat) => {
-        monaco.editor.setModelLanguage(model, format);
-      });
+      this.formatEffect = effect(() => monaco.editor.setModelLanguage(model, this.formatSettingsService.format()), { injector: this.injector });
 
       model.onDidChangeContent(this.onValueChange);
     }
@@ -613,7 +610,7 @@ export class EditorService {
   public reset(): void {
     this.clearSavedContent();
     this.monacoEditor.setValue('');
-    this.chords.next([]);
+    this.chords.set([]);
   }
 
   private readSavedContent(): string | null {
@@ -649,7 +646,7 @@ export class EditorService {
     const matches: RegExpMatchArray[] = [...regexMatches];
 
     if (matches.length === 0) {
-      this.chords.next(this.currentKeyAndChords[1] ?? []);
+      this.chords.set(this.currentKeyAndChords[1] ?? []);
       return;
     }
 
@@ -682,6 +679,6 @@ export class EditorService {
       }
     }
 
-    this.chords.next(finalChords);
+    this.chords.set(finalChords);
   }
 }

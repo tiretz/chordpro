@@ -1,9 +1,8 @@
-import { ChangeDetectorRef, Component, OnDestroy, OnInit, inject } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDividerModule } from '@angular/material/divider';
 import { MatGridListModule } from '@angular/material/grid-list';
 import { MatInputModule } from '@angular/material/input';
-import { Subscription } from 'rxjs';
 
 import { EditorService } from '../../services/editor.service';
 
@@ -13,23 +12,9 @@ import { EditorService } from '../../services/editor.service';
   styleUrl: './chord-selector.component.scss',
   templateUrl: './chord-selector.component.html',
 })
-export class ChordSelectorComponent implements OnInit, OnDestroy {
-  private readonly cdr: ChangeDetectorRef = inject(ChangeDetectorRef);
+export class ChordSelectorComponent {
   private readonly editorService: EditorService = inject(EditorService);
-
-  protected chords: string[] = [];
-  private chordsSubscription: Subscription | undefined;
-
-  ngOnDestroy(): void {
-    this.chordsSubscription?.unsubscribe();
-  }
-
-  ngOnInit(): void {
-    this.chordsSubscription = this.editorService.chords$.subscribe((chords) => {
-      this.chords = chords;
-      this.cdr.detectChanges();
-    });
-  }
+  protected readonly chords = this.editorService.chords;
 
   insertChord(chord: string): void {
     this.editorService.insertChord(chord);

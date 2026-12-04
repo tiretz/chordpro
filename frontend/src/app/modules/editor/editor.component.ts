@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, inject, OnDestroy, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, inject, OnDestroy, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatDividerModule } from '@angular/material/divider';
@@ -26,13 +26,12 @@ export class EditorComponent implements AfterViewInit, OnDestroy {
   private readonly formatSettingsService = inject(ChordProFormatService);
   protected readonly hasSection = this.editorService.hasSection;
 
-  @ViewChild('editorContainer', { read: ElementRef })
-  private editorContainer!: ElementRef<HTMLElement>;
+  private readonly editorContainer = viewChild.required<ElementRef<HTMLElement>>('editorContainer');
   private resizeObserver?: ResizeObserver;
 
   ngAfterViewInit(): void {
     this.resizeObserver = new ResizeObserver(() => this.layoutMonacoEditor());
-    this.resizeObserver.observe(this.editorContainer.nativeElement);
+    this.resizeObserver.observe(this.editorContainer().nativeElement);
   }
 
   ngOnDestroy(): void {
@@ -50,7 +49,7 @@ export class EditorComponent implements AfterViewInit, OnDestroy {
   protected showPreview(): void {
     this.dialog.open(PreviewDialogComponent, {
       data: {
-        format: this.formatSettingsService.format,
+        format: this.formatSettingsService.format(),
         htmlPreview: this.editorService.monacoEditor.getValue(),
       },
     });
