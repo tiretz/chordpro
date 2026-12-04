@@ -6,6 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
+import { ChordProFormatService } from '../../core/services/chordpro-format.service';
 import { ChordSelectorComponent } from './components/chord-selector/chord-selector.component';
 import { InlineSelectorComponent } from './components/inline-selector/inline-selector.component';
 import { MonacoEditorComponent } from './components/monaco-editor/monaco-editor.component';
@@ -22,6 +23,7 @@ import { EditorService } from './services/editor.service';
 export class EditorComponent implements AfterViewInit, OnDestroy {
   private readonly dialog = inject(MatDialog);
   private readonly editorService = inject(EditorService);
+  private readonly formatSettingsService = inject(ChordProFormatService);
 
   @ViewChild('editorContainer', { read: ElementRef })
   private editorContainer!: ElementRef<HTMLElement>;
@@ -47,6 +49,7 @@ export class EditorComponent implements AfterViewInit, OnDestroy {
   protected showPreview(): void {
     this.dialog.open(PreviewDialogComponent, {
       data: {
+        format: this.formatSettingsService.format,
         htmlPreview: this.editorService.monacoEditor.getValue(),
       },
     });

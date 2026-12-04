@@ -5,7 +5,13 @@ import { MatDividerModule } from '@angular/material/divider';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { Song } from 'chordsheetjs';
 
+import { ChordProFormat } from '../../../../core/services/chordpro-format.service';
 import { ChordSheetService } from '../../services/chord-sheet.service';
+
+interface PreviewDialogData {
+  format: ChordProFormat;
+  htmlPreview: string;
+}
 
 @Component({
   imports: [MatDialogModule, MatButtonModule, MatDividerModule],
@@ -16,10 +22,11 @@ import { ChordSheetService } from '../../services/chord-sheet.service';
 export class PreviewDialogComponent implements AfterViewInit, OnInit {
   private readonly chordSheetService: ChordSheetService = inject(ChordSheetService);
   private readonly changeDetectorRef = inject(ChangeDetectorRef);
-  private readonly data = inject(MAT_DIALOG_DATA);
+  private readonly data = inject<PreviewDialogData>(MAT_DIALOG_DATA);
   private readonly dialogRef = inject(MatDialogRef<PreviewDialogComponent>);
   protected htmlPreview?: SafeHtml;
   protected columnCount: number = 1;
+  protected readonly format: ChordProFormat = this.data.format;
   protected trackArtists?: string | null;
   protected trackTitle?: string | null;
   private readonly sanitizer: DomSanitizer = inject(DomSanitizer);
@@ -49,8 +56,9 @@ export class PreviewDialogComponent implements AfterViewInit, OnInit {
       return;
     }
 
-    this.htmlPreview = this.sanitizer.bypassSecurityTrustHtml(songAsHtml);
-    // console.log(this.htmlFormatter!.cssString());
+    const previewHtml: string = this.data.format === 'songbookpro' ? this.wrapSongbookProComments(songAsHtml) : songAsHtml;
+
+    this.htmlPreview = this.sanitizer.bypassSecurityTrustHtml(previewHtml);
   }
 
   ngAfterViewInit(): void {
@@ -73,6 +81,52 @@ export class PreviewDialogComponent implements AfterViewInit, OnInit {
     this.columnCount = Math.min(3, Math.max(2, Math.ceil(viewport.scrollHeight / viewport.clientHeight)));
 
     this.changeDetectorRef.detectChanges();
+  }
+
+  private wrapSongbookProComments(html: string): string {
+    const previewDocument = new DOMParser().parseFromString(html, 'text/html');
+    const textWalker: TreeWalker = previewDocument.createTreeWalker(previewDocument.body, NodeFilter.SHOW_TEXT);
+    const textNodes: Text[] = [];
+
+    while (textWalker.nextNode()) {
+      const node: Node = textWalker.currentNode;
+
+      if (node.nodeType === Node.TEXT_NODE && node.parentElement?.closest('.chord, .comment') === null && node.textContent?.includes('(')) {
+        textNodes.push(node as Text);
+      }
+    }
+
+    for (const textNode of textNodes) {
+      const matches: RegExpExecArray[] = [...textNode.data.matchAll(/\([^()\n]*\)/g)];
+
+      if (matches.length === 0) {
+        continue;
+      }
+
+      const content: DocumentFragment = previewDocument.createDocumentFragment();
+
+      let lastIndex: number = 0;
+
+      for (const match of matches) {
+        const startIndex: number = match.index ?? 0;
+        const endIndex: number = startIndex + match[0].length;
+
+        content.append(textNode.data.slice(lastIndex, startIndex));
+
+        const comment: HTMLElement = previewDocument.createElement('span');
+        comment.className = 'songbookpro-comment';
+        comment.textContent = match[0];
+
+        content.append(comment);
+
+        lastIndex = endIndex;
+      }
+
+      content.append(textNode.data.slice(lastIndex));
+      textNode.replaceWith(content);
+    }
+
+    return previewDocument.body.innerHTML;
   }
 
   private reset(): void {

@@ -1,7 +1,7 @@
 <h2 mat-dialog-title>{{ trackTitle }} - {{ trackArtists }}</h2>
 <mat-divider></mat-divider>
 <mat-dialog-content #previewViewport class="mat-typography">
-  <div class="preview-columns" [style.column-count]="columnCount" [innerHTML]="htmlPreview"></div>
+  <div class="preview-columns" [class.chordpro]="format === 'chordpro'" [class.songbookpro]="format === 'songbookpro'" [style.column-count]="columnCount" [innerHTML]="htmlPreview"></div>
 </mat-dialog-content>
 <mat-divider></mat-divider>
 <mat-dialog-actions align="end">

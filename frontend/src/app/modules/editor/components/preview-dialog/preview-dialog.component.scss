@@ -11,14 +11,48 @@
   font-weight: bold;
 }
 
+::ng-deep .preview-columns .chord {
+  color: #b5cea8;
+}
+
+::ng-deep .preview-columns .paragraph.chorus .label {
+  color: #569cd6;
+}
+
+::ng-deep .preview-columns .paragraph.verse .label {
+  color: #ffffff;
+}
+
+::ng-deep .preview-columns .paragraph.tab .label {
+  color: #dcdcaa;
+}
+
+::ng-deep .preview-columns .comment,
+::ng-deep .preview-columns .songbookpro-comment {
+  color: var(--token-comment-color);
+  font-style: var(--token-comment-style);
+}
+
 ::ng-deep table {
   border-spacing: 0;
   color: inherit;
 }
 
 .preview-columns {
+  --token-comment-color: #808080;
+  --token-comment-style: italic;
   column-fill: balance;
   column-gap: 2rem;
+}
+
+.preview-columns.songbookpro {
+  --token-comment-color: #ffffff;
+  --token-comment-style: normal;
+}
+
+::ng-deep .preview-columns.songbookpro .songbookpro-comment {
+  color: #808080;
+  font-style: italic;
 }
 
 ::ng-deep td {
