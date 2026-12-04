@@ -1,12 +1,11 @@
 import type * as Monaco from 'monaco-editor';
 
 import { inject, Injectable } from '@angular/core';
-import { BehaviorSubject, firstValueFrom, Observable, Subscription } from 'rxjs';
+import { BehaviorSubject, Observable, Subscription } from 'rxjs';
 
 import { IChords } from '../../../core/models/chords.interface';
 import { ApiService } from '../../../core/services/api.service';
 import { ChordProFormat, ChordProFormatService } from '../../../core/services/chordpro-format.service';
-import { BpmService } from './bpm.service';
 
 const monarchRule = (pattern: RegExp, token: string): Monaco.languages.IMonarchLanguageRule => [pattern, token];
 
@@ -15,7 +14,6 @@ const monarchRule = (pattern: RegExp, token: string): Monaco.languages.IMonarchL
 })
 export class EditorService {
   private readonly apiService: ApiService = inject(ApiService);
-  private readonly bpmService: BpmService = inject(BpmService);
   private readonly contentStorageKey = 'chordpro.editor.content';
   private readonly formatSettingsService: ChordProFormatService = inject(ChordProFormatService);
 
@@ -27,18 +25,6 @@ export class EditorService {
 
   constructor() {
     this.onValueChange = this.onValueChange.bind(this);
-  }
-
-  public async applyBpm(): Promise<void> {
-    const content: string | null | undefined = this.monacoEditor.getValue();
-
-    if (!content) {
-      return;
-    }
-
-    const replacedContent: string = content.replace(/({tempo: )(.*?)(})/g, `$1${(await firstValueFrom(this.bpmService.bpm$)).toFixed(0).toString()}$3`);
-
-    this.monacoEditor.setValue(replacedContent);
   }
 
   private checkKeyChange(content: string): void {
@@ -618,7 +604,6 @@ export class EditorService {
   public reset(): void {
     this.clearSavedContent();
     this.monacoEditor.setValue('');
-    this.bpmService.reset();
     this.chords.next([]);
   }
 

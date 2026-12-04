@@ -6,7 +6,6 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
-import { BpmCounterComponent } from './components/bpm-counter/bpm-counter.component';
 import { ChordSelectorComponent } from './components/chord-selector/chord-selector.component';
 import { InlineSelectorComponent } from './components/inline-selector/inline-selector.component';
 import { MonacoEditorComponent } from './components/monaco-editor/monaco-editor.component';
@@ -15,7 +14,7 @@ import { SectionSelectorComponent } from './components/section-selector/section-
 import { EditorService } from './services/editor.service';
 
 @Component({
-  imports: [MatSidenavModule, MatDividerModule, MatButtonModule, MatIconModule, MatTooltipModule, MonacoEditorComponent, ChordSelectorComponent, InlineSelectorComponent, SectionSelectorComponent, BpmCounterComponent],
+  imports: [MatSidenavModule, MatDividerModule, MatButtonModule, MatIconModule, MatTooltipModule, MonacoEditorComponent, ChordSelectorComponent, InlineSelectorComponent, SectionSelectorComponent],
   selector: 'app-editor',
   styleUrl: './editor.component.scss',
   templateUrl: './editor.component.html',
