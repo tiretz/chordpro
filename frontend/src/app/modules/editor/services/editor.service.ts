@@ -1,3 +1,5 @@
+import type * as Monaco from 'monaco-editor';
+
 import { inject, Injectable } from '@angular/core';
 import { BehaviorSubject, firstValueFrom, Observable, Subscription } from 'rxjs';
 
@@ -5,6 +7,8 @@ import { IChords } from '../../../core/models/chords.interface';
 import { ApiService } from '../../../core/services/api.service';
 import { ChordProFormat, ChordProFormatService } from '../../../core/services/chordpro-format.service';
 import { BpmService } from './bpm.service';
+
+const monarchRule = (pattern: RegExp, token: string): Monaco.languages.IMonarchLanguageRule => [pattern, token];
 
 @Injectable({
   providedIn: 'root',
@@ -19,7 +23,7 @@ export class EditorService {
   public chords$: Observable<string[]> = this.chords.asObservable();
   private currentKeyAndChords: [string | undefined, string[] | undefined] = [undefined, undefined];
   private formatSubscription: Subscription | undefined;
-  public monacoEditor: any | undefined;
+  public monacoEditor!: Monaco.editor.IStandaloneCodeEditor;
 
   constructor() {
     this.onValueChange = this.onValueChange.bind(this);
@@ -71,8 +75,8 @@ export class EditorService {
     }
   }
 
-  public init(editor: any) {
-    const monaco = (<any>window).monaco;
+  public init(editor: Monaco.editor.IStandaloneCodeEditor): void {
+    const monaco = (window as unknown as { monaco: typeof import('monaco-editor') }).monaco;
 
     // Language configuration
     const languageConfig = {
@@ -99,41 +103,45 @@ export class EditorService {
       monaco.languages.register({ id: format });
       monaco.languages.setLanguageConfiguration(format, languageConfig);
 
-      monaco.languages.setMonarchTokensProvider(format, {
+      const languageDefinition: Monaco.languages.IMonarchLanguage = {
         defaultToken: '',
         tokenizer: {
           root: [
-            [/\{(new_song|ns)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'preamble-directives'],
-            [
+            monarchRule(/\{(new_song|ns)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'preamble-directives'),
+            monarchRule(
               format === 'chordpro'
                 ? /\{(title|t|sorttitle|subtitle|st|artist|sortartist|composer|lyricist|copyright|album|year|key|time|tempo|duration|capo|tag|meta)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/
                 : /\{(title|t|sorttitle|subtitle|st|su|sortartist|artist|author|composer|lyricist|copyright|album|year|key|k|ok|time|tempo|duration|capo|tag|meta|book|number|flow|midi|midi-index|pitch|keywords|topic|footer|f|ccli|CCLI|restrictions)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/,
               'meta-data-directives',
-            ],
-            ...(format === 'songbookpro' ? [[/\{c(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'normal-text-directive']] : []),
-            [/\{(comment|c|highlight|comment_italic|ci|comment_box|cb|image)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'formatting-directives'],
-            [/\{(chorus|start_of_chorus|soc|end_of_chorus|eoc)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'environment-directives-chorus'],
+            ),
+            ...(format === 'songbookpro' ? [monarchRule(/\{c(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'normal-text-directive')] : []),
+            monarchRule(/\{(comment|c|highlight|comment_italic|ci|comment_box|cb|image)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'formatting-directives'),
+            monarchRule(/\{(chorus|start_of_chorus|soc|end_of_chorus|eoc)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'environment-directives-chorus'),
             format === 'songbookpro'
-              ? [/\{(verse|start_of_verse|sov|end_of_verse|eov)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'environment-directives-verse']
-              : [/\{(start_of_verse|sov|end_of_verse|eov)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'environment-directives-verse'],
-            format === 'songbookpro' ? [/\{(bridge)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'environment-directives-bridge'] : [/\{(start_of_bridge|sob|end_of_bridge|eob)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'environment-directives-bridge'],
-            [/\{(start_of_tab|sot|end_of_tab|eot)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'environment-directives-tab'],
-            [/\{(grid|g|no_grid|ng|start_of_grid|sog|end_of_grid|eog)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'environment-directives-grid'],
-            [/\{(start_of_abc|end_of_abc|start_of_ly|end_of_ly|start_of_svg|end_of_svg|start_of_textblock|end_of_textblock)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'delegated-environment-directives'],
-            [/\{(define|chord|transpose)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'chordpro-function-directives'],
-            [
+              ? monarchRule(/\{(verse|start_of_verse|sov|end_of_verse|eov)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'environment-directives-verse')
+              : monarchRule(/\{(start_of_verse|sov|end_of_verse|eov)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'environment-directives-verse'),
+            format === 'songbookpro'
+              ? monarchRule(/\{(bridge)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'environment-directives-bridge')
+              : monarchRule(/\{(start_of_bridge|sob|end_of_bridge|eob)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'environment-directives-bridge'),
+            monarchRule(/\{(start_of_tab|sot|end_of_tab|eot)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'environment-directives-tab'),
+            monarchRule(/\{(grid|g|no_grid|ng|start_of_grid|sog|end_of_grid|eog)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'environment-directives-grid'),
+            monarchRule(/\{(start_of_abc|end_of_abc|start_of_ly|end_of_ly|start_of_svg|end_of_svg|start_of_textblock|end_of_textblock)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'delegated-environment-directives'),
+            monarchRule(/\{(define|chord|transpose)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'chordpro-function-directives'),
+            monarchRule(
               /\{(chordfont|cf|chordsize|cs|chordcolour|chorusfont|chorussize|choruscolour|footerfont|footersize|footercolour|gridfont|gridsize|gridcolour|tabfont|tabsize|tabcolour|labelfont|labelsize|labelcolour|tocfont|tocsize|toccolour|textfont|tf|textsize|ts|textcolour|titlefont|titlesize|titlecolour)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/,
               'fonts-sizes-colours',
-            ],
-            [/\{(new_page|np|new_physical_page|npp|column_break|colb|pagetype|diagrams|titles|columns|col)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'output-related-directives'],
-            ...(format === 'songbookpro' ? [[/\{(textcolor|textfill)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'songbookpro-colour-directives']] : []),
-            [/\{(x_[\w-]+)(?::[^{}]*|\s[^{}]*)?\}/, 'custom-directives'],
-            ...(format === 'songbookpro' ? [[/\([^()\n]*\)/, 'formatting-directives']] : []),
-            [/\[.*?\]/, 'chord-diagrams'],
-            [/\{[^{}]+\}/, 'unsupported-directives'],
+            ),
+            monarchRule(/\{(new_page|np|new_physical_page|npp|column_break|colb|pagetype|diagrams|titles|columns|col)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'output-related-directives'),
+            ...(format === 'songbookpro' ? [monarchRule(/\{(textcolor|textfill)(?:-[\w!]+)?(?::[^{}]*|\s[^{}]*)?\}/, 'songbookpro-colour-directives')] : []),
+            monarchRule(/\{(x_[\w-]+)(?::[^{}]*|\s[^{}]*)?\}/, 'custom-directives'),
+            ...(format === 'songbookpro' ? [monarchRule(/\([^()\n]*\)/, 'formatting-directives')] : []),
+            monarchRule(/\[.*?\]/, 'chord-diagrams'),
+            monarchRule(/\{[^{}]+\}/, 'unsupported-directives'),
           ],
         },
-      });
+      };
+
+      monaco.languages.setMonarchTokensProvider(format, languageDefinition);
     }
 
     // Define a new theme that contains only rules that match this language
@@ -176,7 +184,7 @@ export class EditorService {
 
     // Register completion providers for both format modes.
     const completionItemProvider = {
-      provideCompletionItems: (model: any, position: any) => {
+      provideCompletionItems: (model: Monaco.editor.ITextModel, position: Monaco.Position): Monaco.languages.CompletionList => {
         var word = model.getWordUntilPosition(position);
 
         var range = {
@@ -188,7 +196,7 @@ export class EditorService {
 
         const importOnlyDirectives = ['title', 't', 'subtitle', 'st', 'artist', 'composer', 'lyricist', 'copyright', 'footer', 'ccli', 'CCLI', 'key', 'time', 'tempo', 'duration', 'capo', 'meta', 'x_sbp_tags', 'x_spb_tag'];
 
-        var suggestions = [
+        const suggestions: Array<Monaco.languages.CompletionItem & { insertText: string; label: string }> = [
           ...importOnlyDirectives.map((directive: string) => ({
             documentation: 'SongbookPro import/export directive.',
             insertText: `{${directive}: $0}`,
@@ -486,14 +494,14 @@ export class EditorService {
         ];
         const format = this.formatSettingsService.format;
         const filteredSuggestions = suggestions
-          .filter((suggestion: any) => {
+          .filter((suggestion) => {
             if (format === 'songbookpro') {
               return !['start_of_chorus', 'end_of_chorus', 'start_of_verse', 'end_of_verse', 'start_of_tab', 'end_of_tab'].includes(suggestion.label);
             }
 
             return !['x_sbp_tags', 'x_spb_tag', 'textcolor', 'textfill', 'textcolor_reset'].includes(suggestion.label);
           })
-          .map((suggestion: any) => {
+          .map((suggestion) => {
             if (typeof suggestion.insertText !== 'string') {
               return suggestion;
             }
@@ -537,14 +545,15 @@ export class EditorService {
       minimap: { enabled: true },
       scrollBeyondLastLine: false,
       theme: 'chordpro-theme',
-      value: null,
       wordWrap: 'on',
       wrappingStrategy: 'advanced',
     });
 
     // Add chord-insert commands
-    for (let index = 0; index < 9; index++) {
-      editor.addCommand(monaco.KeyMod.WinCtrl | monaco.KeyCode[`Digit${index + 1}`], () => {
+    const digitKeys = [monaco.KeyCode.Digit1, monaco.KeyCode.Digit2, monaco.KeyCode.Digit3, monaco.KeyCode.Digit4, monaco.KeyCode.Digit5, monaco.KeyCode.Digit6, monaco.KeyCode.Digit7, monaco.KeyCode.Digit8, monaco.KeyCode.Digit9];
+
+    for (const [index, digitKey] of digitKeys.entries()) {
+      editor.addCommand(monaco.KeyMod.WinCtrl | digitKey, () => {
         if (this.chords && this.chords.value.length > index) {
           this.insertChord(this.chords.value[index]);
         }
@@ -554,11 +563,13 @@ export class EditorService {
     const model = editor.getModel();
 
     this.formatSubscription?.unsubscribe();
-    this.formatSubscription = this.formatSettingsService.format$.subscribe((format: ChordProFormat) => {
-      monaco.editor.setModelLanguage(model, format);
-    });
+    if (model) {
+      this.formatSubscription = this.formatSettingsService.format$.subscribe((format: ChordProFormat) => {
+        monaco.editor.setModelLanguage(model, format);
+      });
 
-    model.onDidChangeContent(this.onValueChange);
+      model.onDidChangeContent(this.onValueChange);
+    }
 
     this.monacoEditor = editor;
 
@@ -570,10 +581,16 @@ export class EditorService {
   }
 
   public insertChord(chord: string): void {
+    const selection = this.monacoEditor.getSelection();
+
+    if (!selection) {
+      return;
+    }
+
     this.monacoEditor.executeEdits('insert-chord', [
       {
         forceMoveMarkers: true,
-        range: this.monacoEditor.getSelection(),
+        range: selection,
         text: `[${chord}]`,
       },
     ]);
@@ -585,7 +602,7 @@ export class EditorService {
     return `${[...this.monacoEditor.getValue().matchAll(/{artist: ?(.*?)}/g)]?.[0]?.[1] || 'Artist'} - ${[...this.monacoEditor.getValue().matchAll(/{title: ?(.*?)}/g)]?.[0]?.[1] || 'Title'}.chopro`;
   }
 
-  private async onValueChange(event: any): Promise<void> {
+  private async onValueChange(): Promise<void> {
     const content = this.monacoEditor.getValue();
 
     this.saveContent(content);

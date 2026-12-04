@@ -153,10 +153,10 @@ export class HeaderComponent {
     });
   }
 
-  private async saveToFile(data: any, filename: string): Promise<void> {
+  private async saveToFile(data: string, filename: string): Promise<void> {
     const supportsFileSystemAccess =
       'showSaveFilePicker' in window &&
-      (() => {
+      ((): boolean => {
         try {
           return window.self === window.top;
         } catch {

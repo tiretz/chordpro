@@ -22,7 +22,15 @@ export class InlineSelectorComponent {
   protected inlines: InlineType[] = [InlineType.SquareBrackets, InlineType.CurlyBrackets];
 
   insertInline(inline: string): void {
-    const selectedText = this.editorService.monacoEditor.getModel().getValueInRange(this.editorService.monacoEditor.getSelection());
+    const editor = this.editorService.monacoEditor;
+    const model = editor.getModel();
+    const selection = editor.getSelection();
+
+    if (!model || !selection) {
+      return;
+    }
+
+    const selectedText = model.getValueInRange(selection);
 
     let textToInsert = '';
 
@@ -39,14 +47,14 @@ export class InlineSelectorComponent {
         break;
     }
 
-    this.editorService.monacoEditor.executeEdits('insert-preselected-text-with-inline', [
+    editor.executeEdits('insert-preselected-text-with-inline', [
       {
         forceMoveMarkers: true,
-        range: this.editorService.monacoEditor.getSelection(),
+        range: selection,
         text: textToInsert,
       },
     ]);
 
-    this.editorService.monacoEditor.focus();
+    editor.focus();
   }
 }

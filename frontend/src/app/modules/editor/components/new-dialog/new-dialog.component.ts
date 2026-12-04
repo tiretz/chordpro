@@ -43,7 +43,7 @@ export class NewDialogComponent {
     this.dialogRef.close(this.selectedSearchTrack.id);
   }
 
-  protected onSongSelected(event: MatSelectionListChange, selectedSongs: MatListOption[]) {
+  protected onSongSelected(event: MatSelectionListChange, selectedSongs: MatListOption[]): void {
     if (selectedSongs.length <= 0) {
       return;
     }

@@ -78,8 +78,14 @@ export class SectionSelectorComponent {
 
   insertSection(section: SectionType): void {
     const editor = this.editorService.monacoEditor;
+    const model = editor.getModel();
     const selection = editor.getSelection();
-    const selectedText = editor.getModel().getValueInRange(selection);
+
+    if (!model || !selection) {
+      return;
+    }
+
+    const selectedText = model.getValueInRange(selection);
     const snippet = this.getSectionSnippet(section);
     const text = snippet.selectedTextIsHeader ? `${snippet.header}${selectedText}${snippet.footer ?? ''}` : `${snippet.header}\n${selectedText}${snippet.footer ? `\n${snippet.footer}` : ''}`;
 

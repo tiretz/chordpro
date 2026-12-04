@@ -1,3 +1,5 @@
+import type * as Monaco from 'monaco-editor';
+
 import { Component, inject } from '@angular/core';
 import { MonacoEditorModule } from 'ngx-monaco-editor-v2';
 
@@ -12,7 +14,7 @@ import { EditorService } from '../../services/editor.service';
 export class MonacoEditorComponent {
   private readonly editorService: EditorService = inject(EditorService);
 
-  options: any = {};
+  options: Monaco.editor.IStandaloneEditorConstructionOptions = {};
 
   protected onDropAreaDragOver(event: DragEvent): void {
     event.stopImmediatePropagation();
@@ -35,7 +37,7 @@ export class MonacoEditorComponent {
     }
   }
 
-  protected onMonacoEditorInit(editor: any): void {
+  protected onMonacoEditorInit(editor: Monaco.editor.IStandaloneCodeEditor): void {
     this.editorService.init(editor);
   }
 }
