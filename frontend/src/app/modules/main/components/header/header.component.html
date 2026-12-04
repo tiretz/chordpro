@@ -27,7 +27,7 @@
       <mat-icon>download</mat-icon>
       <span>Download</span>
     </button>
-    <mat-button-toggle-group aria-label="Editing format" (change)="onFormatChange($event.value)" class="format-switch" [hideSingleSelectionIndicator]="true" [value]="formatSettingsService.format">
+    <mat-button-toggle-group aria-label="Editing format" (change)="onFormatChange($event.value)" class="format-switch" [hideSingleSelectionIndicator]="true" [value]="formatSettingsService.format()">
       <mat-button-toggle value="chordpro">ChordPro</mat-button-toggle>
       <mat-button-toggle value="songbookpro">SongbookPro</mat-button-toggle>
     </mat-button-toggle-group>
