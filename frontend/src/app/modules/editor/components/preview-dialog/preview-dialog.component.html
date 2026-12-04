@@ -1,7 +1,7 @@
 <h2 mat-dialog-title>{{ trackTitle }} - {{ trackArtists }}</h2>
 <mat-divider></mat-divider>
-<mat-dialog-content class="mat-typography">
-  <span [innerHTML]="htmlPreview"></span>
+<mat-dialog-content #previewViewport class="mat-typography">
+  <div class="preview-columns" [style.column-count]="columnCount" [innerHTML]="htmlPreview"></div>
 </mat-dialog-content>
 <mat-divider></mat-divider>
 <mat-dialog-actions align="end">
